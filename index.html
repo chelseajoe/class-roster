@@ -158,6 +158,39 @@ dialog::backdrop{background:rgba(20,15,40,.45)}
 .totals th{font-weight:500;background:var(--blue-soft)}
 .totals td.n{text-align:right;font-variant-numeric:tabular-nums}
 .totals td.nick{font-family:var(--hand);font-size:1.15rem;color:var(--ink)}
+#removedList li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:var(--bg);border-radius:12px;padding:8px 10px}
+.wins{display:grid;grid-template-columns:minmax(280px,1fr) minmax(0,1fr);gap:20px;padding:20px 0 50px;align-items:start}
+@media (max-width:860px){.wins{grid-template-columns:minmax(0,1fr)}}
+.wins > div{min-width:0}
+.wform{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin-top:8px}
+.wform label{display:flex;flex-direction:column;gap:3px;font-size:.85rem;color:var(--muted)}
+.wform label.wide{grid-column:1/-1}
+.wform{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.wform label{min-width:0}
+.wform input{width:100%;min-width:0;box-sizing:border-box;font:inherit;color:var(--text);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:8px 10px}
+.wform input:focus{outline:none;border-color:var(--blue)}
+.pickgrid{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pick{font:inherit;border:1.5px solid var(--line);background:var(--bg);color:var(--text);border-radius:999px;padding:5px 12px;cursor:pointer}
+.pick b{font-family:var(--hand);font-weight:400;font-size:1.15rem;color:var(--ink)}
+.pick small{color:var(--muted);margin-left:4px}
+.pick[aria-pressed="true"]{background:var(--yellow);border-color:var(--yellow)}
+.pick[aria-pressed="true"] b{color:#2A2A35}
+.board{width:100%;min-width:0;border-collapse:collapse;font-size:.95rem;margin-top:8px}
+.totals{min-width:0}
+.board tr.zero td{color:var(--muted)}
+.board tr.zero td.nick{color:var(--muted);opacity:.75}
+.board th,.board td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
+.board th{font-weight:500;background:var(--yellow-soft)}
+.board td.n{text-align:right;font-variant-numeric:tabular-nums}
+.board td.nick{font-family:var(--hand);font-size:1.25rem;color:var(--ink)}
+.board tr.top td{font-weight:500}
+.hist{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}
+.hist li{background:var(--bg);border-radius:12px;padding:8px 12px;cursor:pointer;border:1.5px solid transparent}
+.hist li:hover,.hist li.sel{border-color:var(--blue)}
+.hist .when{font-size:.8rem;color:var(--muted)}
+.hist .what{font-weight:500}
+.hist .who{font-family:var(--hand);font-size:1.1rem;color:var(--ink)}
+.seltools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
 </style>
 </head>
 <body>
@@ -189,6 +222,11 @@ dialog::backdrop{background:rgba(20,15,40,.45)}
     <button class="chip" data-v="tags" aria-pressed="true">Name tags</button>
     <button class="chip" data-v="table" aria-pressed="false">Table</button>
     <button class="chip" data-v="attend" aria-pressed="false">📅 Attendance</button>
+    <button class="chip" data-v="wins" aria-pressed="false">🏆 Wins</button>
+  </div>
+  <div class="chips" role="group" aria-label="Fix the roster">
+    <button class="chip" type="button" id="addStudent">＋ Add student</button>
+    <button class="chip" type="button" id="showRemoved">Removed students</button>
   </div>
   <button class="btn" id="dl" type="button">Download this class</button>
   <button class="btn alt" id="dlAll" type="button">Download all classes</button>
@@ -197,6 +235,33 @@ dialog::backdrop{background:rgba(20,15,40,.45)}
 
 <div class="remind" id="remind" hidden><span id="remindText"></span><button class="btn" type="button" id="remindBtn">Download backup now</button></div>
 <section class="tags" id="tags" aria-label="Students"></section>
+<section class="wins" id="winsSec" hidden aria-label="Wins">
+  <div>
+    <div class="panel">
+      <b style="font-weight:600;font-size:1.1rem" id="wTitle">Record a win</b>
+      <div class="wform">
+        <label class="wide">Game or activity<input id="wName" list="wNames" placeholder="e.g. Vocabulary bingo"><datalist id="wNames"></datalist></label>
+        <label>Date<input id="wDate" type="date"></label>
+        <label>Points for each winner<input id="wPts" type="number" min="0" step="1" value="1"></label>
+      </div>
+      <div class="seltools"><span class="saved">Tap the students who won:</span><span class="saved" id="wCount"></span><button class="editbtn" type="button" id="wClear">Clear</button></div>
+      <div class="pickgrid" id="wPick"></div>
+      <div class="savebar"><button class="btn" type="button" id="wSave">Save win</button><button class="btn ghost" type="button" id="wNew" hidden>Cancel editing</button><button class="btn danger" type="button" id="wDel" hidden>Delete this activity</button></div>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <b style="font-weight:600">History</b> <span class="saved" id="wHistInfo"></span>
+      <ul class="hist" id="wHist"></ul>
+    </div>
+  </div>
+  <div>
+    <div class="panel" style="overflow-x:auto">
+      <div class="dayhead"><h3>🏆 Leaderboard</h3>
+        <select id="wPeriod" style="font:inherit;border:1.5px solid var(--line);border-radius:10px;padding:5px 8px;background:var(--bg);color:var(--text)"><option value="all">All time</option><option value="month">This month</option><option value="week">Last 7 days</option></select>
+        <button class="btn alt" type="button" id="wCsv">Wins CSV (this class)</button></div>
+      <table class="board"><thead><tr><th>#</th><th>Nickname</th><th>Wins</th><th>Points</th></tr></thead><tbody id="wBoard"></tbody></table>
+    </div>
+  </div>
+</section>
 <section class="attend" id="attend" hidden aria-label="Attendance">
   <div>
     <div class="panel">
@@ -235,6 +300,12 @@ dialog::backdrop{background:rgba(20,15,40,.45)}
 <section class="tablewrap" id="tablewrap" hidden>
   <table><thead><tr><th>No.</th><th>ID</th><th>Nickname</th><th>Call them</th><th>Thai name</th><th>English name</th><th>Status</th><th></th></tr></thead><tbody id="tbody"></tbody></table>
 </section>
+<dialog id="removedDlg" aria-labelledby="remTitle"><div class="dlg">
+  <h2 id="remTitle">Removed students</h2><p class="muted">Students you removed from the roster. Their attendance is still in your records.</p>
+  <p class="muted" id="removedNone">No one has been removed.</p>
+  <ul id="removedList" style="list-style:none;padding:0;margin:0;display:grid;gap:8px"></ul>
+  <div class="row"><button class="btn" type="button" id="removedClose">Done</button></div>
+</div></dialog>
 <dialog id="editDlg" aria-labelledby="editTitle"><form class="dlg" method="dialog" id="editForm">
   <h2 id="editTitle">Edit student</h2><p class="muted" id="editSub"></p>
   <div class="form">
@@ -242,13 +313,16 @@ dialog::backdrop{background:rgba(20,15,40,.45)}
     <label>Call them<input name="Call them"></label>
     <label>Title (Thai)<select name="Title (Thai)"><option>เด็กชาย</option><option>นาย</option><option>เด็กหญิง</option><option>นางสาว</option></select></label>
     <label>Gender<select name="Gender"><option>Boy</option><option>Girl</option></select></label>
+    <label>Class<select name="_class" id="editClass"></select></label>
+    <label>No.<input name="No" inputmode="numeric"></label>
+    <label class="wide" id="idRow">Student ID (leave blank if you don’t know it)<input name="_sid" inputmode="numeric"></label>
     <label>First name (Thai)<input name="First name (Thai)"></label>
     <label>Last name (Thai)<input name="Last name (Thai)"></label>
     <label>First name (English)<input name="First name (English)"></label>
     <label>Last name (English)<input name="Last name (English)"></label>
     <label class="wide">Private note (only you see this, and it isn’t included in the CSV files)<textarea name="_tnote" rows="2"></textarea></label>
   </div>
-  <div class="row"><button class="btn danger" type="button" id="editReset">Reset to original</button><button class="btn ghost" type="button" id="editCancel">Cancel</button><button class="btn" type="submit" id="editSave">Save</button></div>
+  <div class="row"><button class="btn danger" type="button" id="editRemove">Remove from roster</button><button class="btn danger" type="button" id="editReset">Reset to original</button><button class="btn ghost" type="button" id="editCancel">Cancel</button><button class="btn" type="submit" id="editSave">Save</button></div>
 </form></dialog>
 <p class="empty" id="empty" hidden>No students match that search. Try part of a name or the student ID.</p>
 <div class="extra" id="extra" hidden></div>
@@ -270,8 +344,29 @@ function saveDB(){
   showSaved();
 }
 const TITLE_EN = {'เด็กชาย':'Mr.','นาย':'Mr.','เด็กหญิง':'Miss','นางสาว':'Miss'};
+DB.added = DB.added || {}; DB.moved = DB.moved || {}; DB.hidden = DB.hidden || {}; DB.wins = DB.wins || {};
+const allIds = () => new Set([].concat(...CLASSES.map(k => ORIG[k].map(r => r['Student ID']))).concat(...Object.values(DB.added).map(a => a.map(r => r['Student ID']))));
+function findOrig(id){
+  for (const k of CLASSES) { const r = ORIG[k].find(x => x['Student ID'] === id); if (r) return { r, home: k, added: false }; }
+  for (const k of Object.keys(DB.added)) { const r = DB.added[k].find(x => x['Student ID'] === id); if (r) return { r, home: k, added: true }; }
+  return null;
+}
+function baseRows(c){
+  const out = [];
+  const take = (r, home, added) => {
+    const id = r['Student ID']; if (DB.hidden[id]) return;
+    const where = DB.moved[id] || home; if (where !== c) return;
+    const x = Object.assign({}, r, { Class: c });
+    if (added) { x._added = true; x._ws = true; x['Match status'] = 'Added by you'; }
+    if (where !== home) { x._movedFrom = home; x['Match status'] = `Moved by you from ${home}. ` + x['Match status']; }
+    out.push(x);
+  };
+  CLASSES.forEach(k => ORIG[k].forEach(r => take(r, k, false)));
+  Object.keys(DB.added).forEach(k => DB.added[k].forEach(r => take(r, k, true)));
+  return out.sort((a, b) => (+a['No'] || 999) - (+b['No'] || 999));
+}
 function applyEdits(c){
-  ALL[c] = ORIG[c].map(r => {
+  ALL[c] = baseRows(c).map(r => {
     const e = DB.edits[r['Student ID']]; if (!e) return r;
     const x = Object.assign({}, r, e.fields || {});
     x['Full name (Thai)'] = `${x['Title (Thai)']}${x['First name (Thai)']} ${x['Last name (Thai)']}`;
@@ -282,6 +377,7 @@ function applyEdits(c){
   });
 }
 CLASSES.forEach(applyEdits);
+function refreshAll(){ CLASSES.forEach(applyEdits); ROWS = ALL[cur]; document.querySelectorAll('.ctab').forEach(b => { b.querySelector('small').textContent = ALL[b.dataset.c].length + ' students'; }); render(); header(); }
 let cur = CLASSES[0], ROWS = ALL[cur];
 const $ = s => document.querySelector(s);
 const missing = r => !r['Nickname'];
@@ -310,7 +406,7 @@ CLASSES.forEach(c => {
   b.onclick = () => setClass(c); tabs.append(b);
 });
 function setClass(c){
-  cur = c; ROWS = ALL[c]; filter = 'all'; selDate = selDate || todayStr();
+  cur = c; ROWS = ALL[c]; filter = 'all'; try { wSel = new Set(); wEditing = null; } catch (e) {} selDate = selDate || todayStr();
   document.querySelectorAll('[data-f]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.f === 'all')));
   try { history.replaceState(null, '', '#c-' + c.replace('/', '-')); } catch(e) {}
   header(); render();
@@ -331,8 +427,9 @@ function render(){
   $('#empty').hidden = list.length > 0;
   const tags = $('#tags'), tb = $('#tbody');
   tags.innerHTML = ''; tb.innerHTML = '';
-  tags.hidden = view !== 'tags'; $('#tablewrap').hidden = view !== 'table' || !list.length; $('#attend').hidden = view !== 'attend';
+  tags.hidden = view !== 'tags'; $('#tablewrap').hidden = view !== 'table' || !list.length; $('#attend').hidden = view !== 'attend'; $('#winsSec').hidden = view !== 'wins';
   if (view === 'attend') { renderAttend(list); }
+  if (view === 'wins') { renderWins(list); }
   list.forEach(r => {
     const miss = missing(r), attOnly = !r._ws && !!r['Nickname'];
     const romanized = r['English name source'].startsWith('Romanized');
@@ -353,6 +450,8 @@ function render(){
     if (r._tnote) b.append(el('div', 'tnote', '📝 ' + r._tnote));
     const id = el('div', 'id'); const left = el('span', '', 'ID ' + r['Student ID'] + ' · ' + (r['Gender'] === 'Boy' ? 'Boy' : 'Girl'));
     if (r._edited) left.append(el('span', 'edited', 'edited'));
+    if (r._added) left.append(el('span', 'edited', 'added'));
+    if (r._movedFrom) left.append(el('span', 'edited', 'moved'));
     const eb = el('button', 'editbtn', '✏️ Edit'); eb.type = 'button'; eb.onclick = () => openEdit(r['Student ID']);
     id.append(left, eb);
     b.append(id); t.append(top, b); tags.append(t);
@@ -383,24 +482,169 @@ $('#dl').onclick = () => download(ROWS, `roster-${cur.replace('/', '-')}.csv`);
 $('#dlAll').onclick = () => download(CLASSES.flatMap(c => ALL[c]), 'roster-all-classes.csv');
 /* ---------- edit a card ---------- */
 const dlg = $('#editDlg'), form = $('#editForm'); let editId = null;
-const EDIT_FIELDS = ['Nickname','Call them','Title (Thai)','Gender','First name (Thai)','Last name (Thai)','First name (English)','Last name (English)'];
+const EDIT_FIELDS = ['Nickname','Call them','Title (Thai)','Gender','First name (Thai)','Last name (Thai)','First name (English)','Last name (English)','No'];
+let addMode = false;
+CLASSES.forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = 'ม.' + c; $('#editClass').append(o); });
 function openEdit(id){
-  editId = id; const r = ROWS.find(x => x['Student ID'] === id);
-  $('#editSub').textContent = `Class ${cur}, No. ${r['No']}, ID ${id}. Changes save on this device and show in the CSV downloads.`;
+  addMode = false; editId = id; const r = ROWS.find(x => x['Student ID'] === id);
+  $('#editTitle').textContent = 'Edit student';
+  $('#editSub').textContent = `Class ${cur}, No. ${r['No']}, ID ${id}. Changes save to your account and show in the CSV downloads.`;
   EDIT_FIELDS.forEach(f => form.elements[f].value = r[f] || '');
-  form.elements['_tnote'].value = r._tnote || '';
+  form.elements['_tnote'].value = r._tnote || ''; form.elements['_class'].value = cur;
+  $('#idRow').hidden = true; $('#editRemove').hidden = false; $('#editReset').hidden = false;
   dlg.showModal();
 }
+function openAdd(){
+  addMode = true; editId = null;
+  $('#editTitle').textContent = 'Add a student';
+  $('#editSub').textContent = `Adds a student to the roster. You can take their attendance straight away.`;
+  EDIT_FIELDS.forEach(f => form.elements[f].value = '');
+  form.elements['Title (Thai)'].value = 'เด็กหญิง'; form.elements['Gender'].value = 'Girl';
+  form.elements['No'].value = String(Math.max(0, ...ROWS.map(r => +r['No'] || 0)) + 1);
+  form.elements['_tnote'].value = ''; form.elements['_sid'].value = ''; form.elements['_class'].value = cur;
+  $('#idRow').hidden = false; $('#editRemove').hidden = true; $('#editReset').hidden = true;
+  dlg.showModal(); form.elements['Nickname'].focus();
+}
+form.elements['Title (Thai)'].addEventListener('change', e => { form.elements['Gender'].value = /ชาย|นาย/.test(e.target.value) ? 'Boy' : 'Girl'; });
 form.addEventListener('submit', e => {
   e.preventDefault();
-  const orig = ORIG[cur].find(x => x['Student ID'] === editId), fields = {};
-  EDIT_FIELDS.forEach(f => { const v = form.elements[f].value.trim(); if (v !== (orig[f] || '')) fields[f] = v; });
-  const note = form.elements['_tnote'].value.trim();
+  const val = f => form.elements[f].value.trim();
+  const toCls = form.elements['_class'].value;
+  if (addMode) {
+    if (!val('Nickname') && !val('First name (Thai)') && !val('First name (English)')) { alert('Please type at least a nickname or a first name.'); return; }
+    let id = val('_sid');
+    if (id && allIds().has(id)) { alert('A student with ID ' + id + ' is already on the roster.'); return; }
+    if (!id) { do { id = 'new-' + Math.random().toString(36).slice(2, 7); } while (allIds().has(id)); }
+    const t = val('Title (Thai)'), te = TITLE_EN[t] || '';
+    const row = { 'Class': toCls, 'No': val('No') || '', 'Student ID': id, 'Title (Thai)': t, 'First name (Thai)': val('First name (Thai)'), 'Last name (Thai)': val('Last name (Thai)'),
+      'Full name (Thai)': `${t}${val('First name (Thai)')} ${val('Last name (Thai)')}`.trim(), 'Title (English)': te,
+      'First name (English)': val('First name (English)'), 'Last name (English)': val('Last name (English)'),
+      'Full name (English)': (val('First name (English)') || val('Last name (English)')) ? `${te} ${val('First name (English)')} ${val('Last name (English)')}`.trim() : '',
+      'Nickname': val('Nickname'), 'Call them': val('Call them') || val('Nickname'), 'Nickname on attendance sheet': '',
+      'Gender': val('Gender'), 'Match status': 'Added by you', 'English name source': 'Typed in by you', '_c': '', '_ws': true };
+    (DB.added[toCls] = DB.added[toCls] || []).push(row);
+    if (val('_tnote')) DB.edits[id] = { fields: {}, note: val('_tnote') };
+    saveDB(); dlg.close(); if (toCls !== cur) setClass(toCls); refreshAll(); return;
+  }
+  const o = findOrig(editId), orig = o.r, fields = {};
+  EDIT_FIELDS.forEach(f => { const v = val(f); if (v !== String(orig[f] || '')) fields[f] = v; });
+  const note = val('_tnote');
   if (Object.keys(fields).length || note) DB.edits[editId] = { fields, note }; else delete DB.edits[editId];
-  saveDB(); applyEdits(cur); ROWS = ALL[cur]; dlg.close(); render();
+  if (toCls === o.home) delete DB.moved[editId]; else DB.moved[editId] = toCls;
+  saveDB(); dlg.close(); refreshAll();
 });
+$('#editRemove').onclick = () => {
+  const r = ROWS.find(x => x['Student ID'] === editId);
+  if (!confirm(`Remove ${r['Nickname'] || r['Full name (Thai)']} from the roster? Their attendance is kept, and you can bring them back from “Removed students”.`)) return;
+  DB.hidden[editId] = new Date().toISOString(); saveDB(); dlg.close(); refreshAll();
+};
 $('#editCancel').onclick = () => dlg.close();
-$('#editReset').onclick = () => { if (confirm('Undo all your edits for this student?')) { delete DB.edits[editId]; saveDB(); applyEdits(cur); ROWS = ALL[cur]; dlg.close(); render(); } };
+$('#editReset').onclick = () => { if (confirm('Undo all your edits for this student, including moving them to another class?')) { delete DB.edits[editId]; delete DB.moved[editId]; saveDB(); dlg.close(); refreshAll(); } };
+/* ---------- wins ---------- */
+let wSel = new Set(), wEditing = null;
+const classWins = () => (DB.wins[cur] = DB.wins[cur] || []);
+function resetWinForm(){
+  wSel = new Set(); wEditing = null;
+  $('#wName').value = ''; $('#wPts').value = '1'; $('#wDate').value = $('#wDate').value || todayStr();
+  $('#wTitle').textContent = 'Record a win'; $('#wSave').textContent = 'Save win'; $('#wNew').hidden = true; $('#wDel').hidden = true;
+}
+function renderWins(list){
+  if (!$('#wDate').value) $('#wDate').value = todayStr();
+  // students to pick
+  const pick = $('#wPick'); pick.innerHTML = '';
+  list.forEach(r => {
+    const id = r['Student ID'], b = el('button', 'pick'); b.type = 'button';
+    b.append(el('b', '', r['Nickname'] || r['First name (Thai)'] || '?'), el('small', '', r['No']));
+    b.setAttribute('aria-pressed', String(wSel.has(id)));
+    b.onclick = () => { if (wSel.has(id)) wSel.delete(id); else wSel.add(id); renderWins(list); };
+    pick.append(b);
+  });
+  $('#wCount').textContent = wSel.size ? `${wSel.size} selected` : '';
+  // activity names used before (all classes), for suggestions
+  const names = [...new Set([].concat(...Object.values(DB.wins).map(a => a.map(x => x.name))))].sort();
+  $('#wNames').innerHTML = ''; names.forEach(n => { const o = document.createElement('option'); o.value = n; $('#wNames').append(o); });
+  // history
+  const items = classWins().slice().sort((a, b) => (b.date + b.id).localeCompare(a.date + a.id));
+  const hist = $('#wHist'); hist.innerHTML = '';
+  $('#wHistInfo').textContent = items.length ? `(${items.length} recorded)` : '(nothing recorded yet)';
+  const nameOf = id => { const r = ROWS.find(x => x['Student ID'] === id); if (r) return r['Nickname'] || r['First name (Thai)']; const o = findOrig(id); return o ? (o.r['Nickname'] || o.r['First name (Thai)']) + ' (not in this class now)' : '(removed student)'; };
+  items.forEach(it => {
+    const li = el('li', it.id === wEditing ? 'sel' : '');
+    li.append(el('div', 'when', new Date(it.date + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) + ` · ${it.pts} point${it.pts == 1 ? '' : 's'} each`),
+              el('div', 'what', it.name || 'Activity'), el('div', 'who', it.w.map(nameOf).join(', ') || '(no winners)'));
+    li.onclick = () => { wEditing = it.id; wSel = new Set(it.w); $('#wName').value = it.name; $('#wDate').value = it.date; $('#wPts').value = it.pts;
+      $('#wTitle').textContent = 'Edit activity'; $('#wSave').textContent = 'Save changes'; $('#wNew').hidden = false; $('#wDel').hidden = false; renderWins(list); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+    hist.append(li);
+  });
+  renderBoard();
+}
+function renderBoard(){
+  const period = $('#wPeriod').value, now = new Date();
+  const from = period === 'month' ? toStr(new Date(now.getFullYear(), now.getMonth(), 1)) : period === 'week' ? toStr(new Date(now.getTime() - 6 * 864e5)) : '0000';
+  const tally = {}; ROWS.forEach(r => tally[r['Student ID']] = { wins: 0, pts: 0 });
+  classWins().filter(it => it.date >= from).forEach(it => it.w.forEach(id => { if (!tally[id]) return; tally[id].wins++; tally[id].pts += +it.pts || 0; }));
+  const rows = ROWS.map(r => ({ r, t: tally[r['Student ID']] })).sort((a, b) => b.t.pts - a.t.pts || b.t.wins - a.t.wins || (+a.r['No'] - +b.r['No']));
+  const tb = $('#wBoard'); tb.innerHTML = '';
+  let rank = 0, last = null;
+  rows.forEach((x, i) => {
+    if (x.t.pts !== last) { rank = i + 1; last = x.t.pts; }
+    const medal = x.t.pts > 0 ? ({ 1: '🥇', 2: '🥈', 3: '🥉' }[rank] || rank) : '';
+    const tr = el('tr', x.t.pts === 0 && x.t.wins === 0 ? 'zero' : (rank <= 3 ? 'top' : ''));
+    tr.append(el('td', '', medal), el('td', 'nick', x.r['Nickname'] || x.r['First name (Thai)'] || '?'), el('td', 'n', x.t.wins), el('td', 'n', x.t.pts));
+    tb.append(tr);
+  });
+}
+$('#wPeriod').onchange = renderBoard;
+$('#wClear').onclick = () => { wSel = new Set(); render(); };
+$('#wNew').onclick = () => { resetWinForm(); render(); };
+$('#wSave').onclick = () => {
+  const name = $('#wName').value.trim(), date = $('#wDate').value || todayStr(), pts = Math.max(0, parseInt($('#wPts').value, 10) || 0);
+  if (!name) { alert('Please type the name of the game or activity.'); $('#wName').focus(); return; }
+  if (!wSel.size) { alert('Tap at least one student who won.'); return; }
+  const list = classWins();
+  if (wEditing) { const it = list.find(x => x.id === wEditing); Object.assign(it, { name, date, pts, w: [...wSel] }); }
+  else list.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, date, pts, w: [...wSel] });
+  saveDB(); const d = $('#wDate').value; resetWinForm(); $('#wDate').value = d; render();
+};
+$('#wDel').onclick = () => {
+  if (!wEditing || !confirm('Delete this activity and its winners?')) return;
+  DB.wins[cur] = classWins().filter(x => x.id !== wEditing); saveDB(); resetWinForm(); render();
+};
+$('#wCsv').onclick = () => {
+  const esc = v => { v = String(v ?? ''); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const items = classWins().slice().sort((a, b) => a.date.localeCompare(b.date));
+  const lines = ['Leaderboard (all time)', ['Rank', 'No', 'Student ID', 'Nickname', 'Full name (Thai)', 'Wins', 'Points'].join(',')];
+  const tally = {}; ROWS.forEach(r => tally[r['Student ID']] = { wins: 0, pts: 0 });
+  items.forEach(it => it.w.forEach(id => { if (tally[id]) { tally[id].wins++; tally[id].pts += +it.pts || 0; } }));
+  ROWS.map(r => ({ r, t: tally[r['Student ID']] })).sort((a, b) => b.t.pts - a.t.pts || b.t.wins - a.t.wins).forEach((x, i) =>
+    lines.push([i + 1, x.r['No'], x.r['Student ID'], x.r['Nickname'], x.r['Full name (Thai)'], x.t.wins, x.t.pts].map(esc).join(',')));
+  lines.push('', 'History', ['Date', 'Activity', 'Points each', 'Winners'].join(','));
+  const nm = id => { const r = ROWS.find(x => x['Student ID'] === id) || (findOrig(id) || {}).r; return r ? (r['Nickname'] || r['First name (Thai)']) : id; };
+  items.forEach(it => lines.push([it.date, it.name, it.pts, it.w.map(nm).join('; ')].map(esc).join(',')));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+  a.download = `wins-${cur.replace('/', '-')}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+const rdlg = $('#removedDlg');
+function openRemoved(){
+  const ul = $('#removedList'); ul.innerHTML = '';
+  const ids = Object.keys(DB.hidden);
+  $('#removedNone').hidden = !!ids.length;
+  ids.forEach(id => {
+    const o = findOrig(id); if (!o) return;
+    const r = o.r, li = el('li');
+    li.append(el('span', '', `ม.${DB.moved[id] || o.home}  ${r['Nickname'] || ''}  ${r['Full name (Thai)']}`));
+    const b = el('button', 'editbtn', 'Bring back'); b.type = 'button';
+    b.onclick = () => { delete DB.hidden[id]; saveDB(); refreshAll(); openRemoved(); };
+    if (o.added) { const del = el('button', 'editbtn', 'Delete for good'); del.type = 'button';
+      del.onclick = () => { if (!confirm('Delete this added student for good? Their attendance marks stay in your records.')) return; delete DB.hidden[id]; DB.added[o.home] = DB.added[o.home].filter(x => x['Student ID'] !== id); delete DB.edits[id]; delete DB.moved[id]; saveDB(); refreshAll(); openRemoved(); };
+      li.append(b, del); } else li.append(b);
+    ul.append(li);
+  });
+  if (!rdlg.open) rdlg.showModal();
+}
+$('#addStudent').onclick = openAdd;
+$('#showRemoved').onclick = openRemoved;
+$('#removedClose').onclick = () => rdlg.close();
 
 /* ---------- attendance ---------- */
 const MARKS = [['P','Present'],['A','Absent'],['E','Excused']];
@@ -473,14 +717,14 @@ function renderTotals(){
 }
 function showSaved(){
   $('#savedAt').textContent = DB.savedAt ? STORE.label + ' Last saved: ' + new Date(DB.savedAt).toLocaleString('en-GB') + (DB.lastBackup ? '. Last backup: ' + new Date(DB.lastBackup).toLocaleDateString('en-GB') + '.' : '. No backup downloaded yet.') : 'Nothing saved yet.';
-  const hasData = Object.values(DB.att).some(c => Object.keys(c).length) || Object.keys(DB.edits).length;
+  const hasData = Object.values(DB.att).some(c => Object.keys(c).length) || Object.keys(DB.edits).length || Object.values(DB.wins || {}).some(a => a.length);
   const old = !DB.lastBackup || (Date.now() - new Date(DB.lastBackup)) > 7 * 864e5;
   $('#remind').hidden = !(hasData && old);
   $('#remindText').textContent = DB.lastBackup ? 'It’s been over a week since your last backup file. Your data is safe in Firebase, but an extra copy never hurts.' : 'Your data is saved in Firebase. Download a backup file now and then for an extra copy.';
   if (!STORE.cloud) $('#remindText').textContent = 'You’re in local mode, so your data is only on this device. Download a backup so you never lose it.';
 }
 function backup(){
-  const blob = new Blob([JSON.stringify({ app: 'class-roster', version: 2, exported: new Date().toISOString(), roster: STORE.rosterForBackup(), edits: DB.edits, att: DB.att }, null, 1)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify({ app: 'class-roster', version: 2, exported: new Date().toISOString(), roster: STORE.rosterForBackup(), edits: DB.edits, added: DB.added, moved: DB.moved, hidden: DB.hidden, att: DB.att, wins: DB.wins }, null, 1)], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `roster-backup-${todayStr()}.json`; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   DB.lastBackup = new Date().toISOString(); saveDB();
@@ -493,9 +737,9 @@ $('#bkUp').onchange = async e => {
     if (data.app !== 'class-roster') throw new Error('not a roster backup');
     if (!confirm('Restore this backup? It replaces the attendance and card edits in your account.')) return;
     if (data.roster && data.roster.order) { await STORE.saveRoster(data.roster); }
-    DB.edits = data.edits || {}; DB.att = data.att || {}; saveDB();
+    DB.edits = data.edits || {}; DB.att = data.att || {}; DB.added = data.added || {}; DB.moved = data.moved || {}; DB.hidden = data.hidden || {}; DB.wins = data.wins || {}; saveDB();
     if (data.roster && data.roster.order) { await STORE.flush(); alert('Backup restored. The page will reload.'); location.reload(); return; }
-    CLASSES.forEach(applyEdits); ROWS = ALL[cur]; render();
+    refreshAll();
     alert('Backup restored.');
   } catch (err) { alert('That file isn’t a roster backup.'); }
   e.target.value = '';
@@ -624,10 +868,14 @@ async function runFirebase(){
         {
           try {
             const batch = F.writeBatch(fs);
-            batch.set(D('meta/state'), { edits: db.edits || {}, lastBackup: db.lastBackup || null, savedAt: db.savedAt || null });
+            batch.set(D('meta/state'), { edits: db.edits || {}, added: db.added || {}, moved: db.moved || {}, hidden: db.hidden || {}, lastBackup: db.lastBackup || null, savedAt: db.savedAt || null });
             Object.entries(db.att || {}).forEach(([c, days]) => {
               const s = JSON.stringify(days); if (written[c] === s) return; written[c] = s;
               batch.set(D('attendance/' + keyOf(c)), { cls: c, days });
+            });
+            Object.entries(db.wins || {}).forEach(([c, items]) => {
+              const s = JSON.stringify(items); if (written['wins|' + c] === s) return; written['wins|' + c] = s;
+              batch.set(D('wins/' + keyOf(c)), { cls: c, items });
             });
             await batch.commit();
           } catch (e) { console.error(e); alert('Couldn’t save to Firebase: ' + (e.message || e)); }
@@ -655,6 +903,8 @@ async function runFirebase(){
       const db = st.exists() ? st.data() : {};
       db.att = {};
       (await F.getDocs(F.collection(fs, base + '/attendance'))).forEach(s => { const d = s.data(); db.att[d.cls] = d.days || {}; written[d.cls] = JSON.stringify(d.days || {}); });
+      db.wins = {};
+      (await F.getDocs(F.collection(fs, base + '/wins'))).forEach(s => { const d = s.data(); db.wins[d.cls] = d.items || []; written['wins|' + d.cls] = JSON.stringify(d.items || []); });
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') store.flush(); });
       window.addEventListener('pagehide', () => store.flush());
       if (roster) return launch(roster, db, store);
