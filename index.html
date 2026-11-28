@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Class rosters</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Mali:wght@400;500;600&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F7F5FF; --card:#FFFFFF; --text:#2A2A35; --muted:#6A6A7C; --line:#E6E3F2; --track:#EEEBF8;
+  --pink:#F9579A; --pink-soft:#FFE4EF; --yellow:#F4B414; --yellow-soft:#FFF3D1;
+  --blue:#4FA0F7; --blue-soft:#E1EEFF; --purple:#A07CF2; --green:#3CC795; --ink:#2F49C9;
+  --ui:"Fredoka","Mali","Leelawadee UI","Tahoma",system-ui,sans-serif;
+  --hand:"Patrick Hand","Mali","Comic Sans MS","Segoe Print",cursive;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#16151F; --card:#211F2C; --text:#EEEDF5; --muted:#B7B5C9; --line:#34313F; --track:#2C2A38;
+    --pink:#FF8DBE; --pink-soft:#43213A; --yellow:#FFC83A; --yellow-soft:#3E3215;
+    --blue:#7DBBFF; --blue-soft:#18304D; --purple:#BFA3FF; --green:#5EE3B2; --ink:#B3C3FF;
+  }
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--ui);font-weight:400;font-size:16px;line-height:1.55}
+.wrap{max-width:1120px;margin:0 auto;padding:0 18px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:8px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+header{padding:44px 0 18px;display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 28px}
+.badge{font-weight:700;font-size:clamp(3.2rem,11vw,5.6rem);line-height:.9;letter-spacing:-.01em}
+.badge span:nth-child(1){color:var(--pink)} .badge span:nth-child(2){color:var(--yellow)}
+.badge span:nth-child(3){color:var(--blue)} .badge span:nth-child(4){color:var(--purple)} .badge span:nth-child(5){color:var(--green)}
+.intro h1{font-size:1.5rem;font-weight:500;margin:0}
+.intro p{margin:2px 0 0;color:var(--muted);max-width:42em}
+
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:3;background:var(--bg);padding:12px 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-bottom:1.5px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.search{flex:1 1 240px;display:flex;align-items:center;gap:8px;background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:8px 16px}
+.search input{border:0;outline:0;background:transparent;font:inherit;color:inherit;width:100%}
+.search:focus-within{border-color:var(--blue)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-weight:400;border:1.5px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:7px 14px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.chip.warn[aria-pressed="true"]{background:var(--pink);border-color:var(--pink);color:#fff}
+.btn{font:inherit;font-weight:500;border:0;background:var(--yellow);color:#2A2A35;border-radius:999px;padding:8px 16px;cursor:pointer}
+.gatebox{max-width:640px;margin:10px 0 60px}
+.gatebox p{margin:6px 0}
+.gatebox ol{margin:6px 0 0;padding-left:20px}
+.gatebox code{background:var(--bg);border-radius:6px;padding:1px 6px}
+.gatebox .savebar{margin-top:14px}
+.acct{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:6;background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:6px 8px 6px 14px;font-size:.85rem;box-shadow:0 4px 16px rgba(0,0,0,.12)}
+.btn.alt{background:var(--blue-soft);color:var(--text)}
+.classtabs{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 14px}
+.ctab{font:inherit;font-weight:500;font-size:1.05rem;border:2px solid var(--line);background:var(--card);color:var(--text);border-radius:14px;padding:8px 16px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;line-height:1.2}
+.ctab small{font-weight:300;font-size:.78rem;color:var(--muted)}
+.ctab[aria-current="true"]{border-color:var(--pink);background:var(--pink-soft)}
+.ctab:hover{border-color:var(--blue)}
+.extra{background:var(--yellow-soft);border-radius:16px;padding:14px 16px;margin:0 0 20px;font-size:.93rem}
+.extra b{font-weight:500}
+.count{color:var(--muted);font-size:.92rem;width:100%}
+
+/* name tags */
+.tags{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:16px;padding:20px 0 50px}
+.tag{background:var(--card);border-radius:18px;overflow:hidden;border:1.5px solid var(--line);display:flex;flex-direction:column}
+.tag .top{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;color:#fff;font-weight:500}
+.tag .top .no{background:rgba(255,255,255,.9);color:#2A2A35;border-radius:999px;min-width:30px;height:30px;display:grid;place-items:center;font-weight:600}
+.tag .top .hello{font-size:.82rem;background:rgba(255,255,255,.92);color:#2A2A35;border-radius:999px;padding:3px 10px}
+.tag .top{box-shadow:inset 0 -1.5px 0 var(--line);min-height:46px}
+.tag .body{padding:12px 16px 14px;display:flex;flex-direction:column;gap:4px;flex:1}
+.tag .nick{font-family:var(--hand);color:var(--ink);font-size:2.3rem;line-height:1.05}
+.tag .call{font-size:.85rem;color:var(--muted)}
+.tag .th{font-weight:400;font-size:1.02rem;margin-top:6px}
+.tag .en{font-size:.95rem}
+.tag .id{margin-top:auto;padding-top:8px;font-size:.82rem;color:var(--muted);display:flex;justify-content:space-between}
+.tag.missing{border:2px dashed var(--pink)}
+.tag.missing .nick{color:var(--pink)}
+.tag.attonly{border:2px dashed var(--yellow)}
+.tag.attonly .top{background:var(--yellow)!important}
+.tag .flag{background:var(--pink-soft);border-radius:10px;padding:8px 10px;font-size:.85rem;margin-top:6px}
+.rom{border-bottom:1.5px dotted var(--pink)}
+
+/* table */
+.tablewrap{overflow-x:auto;padding:20px 0 50px}
+table{border-collapse:collapse;width:100%;min-width:880px;background:var(--card);border-radius:14px;overflow:hidden}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);font-size:.93rem;vertical-align:top}
+th{font-weight:500;background:var(--blue-soft)}
+td.nick{font-family:var(--hand);font-size:1.25rem;color:var(--ink)}
+tr.missing td{background:var(--pink-soft)}
+tr.attonly td{background:var(--yellow-soft)}
+.empty{padding:40px 0;color:var(--muted)}
+.note{color:var(--muted);font-size:.9rem;padding-bottom:40px}
+[hidden]{display:none!important}
+/* edit + attendance */
+.editbtn{font:inherit;font-size:.8rem;border:1.5px solid var(--line);background:var(--bg);color:var(--text);border-radius:999px;padding:2px 10px;cursor:pointer}
+.editbtn:hover{border-color:var(--blue)}
+.edited{font-size:.75rem;background:var(--blue-soft);border-radius:999px;padding:1px 8px;margin-left:6px}
+.tnote{font-size:.85rem;background:var(--yellow-soft);border-radius:10px;padding:6px 10px;margin-top:4px}
+dialog{border:0;border-radius:20px;padding:0;max-width:min(560px,94vw);width:100%;background:var(--card);color:var(--text);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(20,15,40,.45)}
+.dlg{padding:20px 22px}
+.dlg h2{margin:0 0 4px;font-size:1.3rem;font-weight:600}
+.dlg .muted{color:var(--muted);font-size:.9rem;margin:0 0 14px}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+.form label{display:flex;flex-direction:column;gap:3px;font-size:.85rem;color:var(--muted)}
+.form label.wide{grid-column:1/-1}
+.form input,.form select,.form textarea,.daynote{font:inherit;color:var(--text);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:8px 10px}
+.form input:focus,.form select:focus,.form textarea:focus,.daynote:focus{outline:none;border-color:var(--blue)}
+.dlg .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:16px}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--text)}
+.btn.danger{background:var(--pink-soft);color:var(--text)}
+.attend{display:grid;grid-template-columns:minmax(260px,330px) minmax(0,1fr);gap:20px;padding:20px 0 50px;align-items:start}
+@media (max-width:760px){.attend{grid-template-columns:minmax(0,1fr)}}
+.attend > div,.panel{min-width:0}
+.panel{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:14px 16px}
+.cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.cal-h b{font-weight:600;font-size:1.1rem}
+.cal-h button{font:inherit;border:1.5px solid var(--line);background:var(--bg);color:var(--text);border-radius:10px;width:34px;height:34px;cursor:pointer}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .dow{font-size:.75rem;color:var(--muted);text-align:center;padding:2px 0}
+.cal button.day{font:inherit;aspect-ratio:1;border:1.5px solid transparent;background:var(--bg);color:var(--text);border-radius:10px;cursor:pointer;position:relative;padding:0}
+.cal button.day.other{opacity:.35}
+.cal button.day.today{border-color:var(--yellow)}
+.cal button.day.sel{background:var(--pink);color:#fff;border-color:var(--pink)}
+.cal button.day .dot{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);width:6px;height:6px;border-radius:50%;background:var(--green)}
+.cal button.day .dot.warn{background:var(--pink)}
+.cal button.day.sel .dot{background:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:.8rem;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.dayhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:10px}
+.dayhead h3{margin:0;font-size:1.2rem;font-weight:600;flex:1 1 auto}
+.sumchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.sumchips span{font-size:.85rem;border-radius:999px;padding:3px 10px;background:var(--bg)}
+.alist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.alist li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;background:var(--bg)}
+.alist .no{font-weight:600;color:var(--muted);text-align:center}
+.alist .who b{font-family:var(--hand);font-weight:400;font-size:1.3rem;color:var(--ink);margin-right:8px}
+.alist .who{min-width:0;overflow-wrap:anywhere}
+.alist .who small{color:var(--muted);display:inline-block}
+@media (max-width:520px){.alist li{grid-template-columns:2em minmax(0,1fr)}.alist .seg{grid-column:1/-1;justify-content:flex-end}}
+.seg{display:flex;gap:4px}
+.seg button{font:inherit;font-size:.85rem;font-weight:500;border:1.5px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:5px 9px;cursor:pointer;min-width:2.4em}
+.seg button[aria-pressed="true"][data-s="P"]{background:var(--green);border-color:var(--green);color:#10271c}
+.seg button[aria-pressed="true"][data-s="L"]{background:var(--yellow);border-color:var(--yellow);color:#2A2A35}
+.seg button[aria-pressed="true"][data-s="A"]{background:var(--pink);border-color:var(--pink);color:#fff}
+.seg button[aria-pressed="true"][data-s="E"]{background:var(--blue);border-color:var(--blue);color:#0d2340}
+.daynote{width:100%;min-height:60px;margin-top:10px}
+.savebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.saved{font-size:.85rem;color:var(--muted)}
+.remind{background:var(--yellow-soft);border-radius:14px;padding:10px 14px;margin:10px 0 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:.92rem}
+.totals{width:100%;border-collapse:collapse;margin-top:6px;font-size:.9rem}
+.totals th,.totals td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+.totals th{font-weight:500;background:var(--blue-soft)}
+.totals td.n{text-align:right;font-variant-numeric:tabular-nums}
+.totals td.nick{font-family:var(--hand);font-size:1.15rem;color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap gatewrap" id="gate">
+  <header><div class="badge" aria-hidden="true"><span>ม</span><span>.</span><span>2–5</span></div>
+  <div class="intro"><h1>Class rosters</h1><p id="gateMsg">Loading…</p></div></header>
+  <div class="panel gatebox" id="gateBox"></div>
+</div>
+<div class="acct" id="acct" hidden><span id="acctText"></span> <button class="editbtn" type="button" id="signOut">Sign out</button></div>
+<div class="wrap" id="app" hidden>
+<header>
+  <div class="badge" aria-hidden="true"><span>ม</span><span>.</span><span id="badgeCls"></span></div>
+  <div class="intro">
+    <h1 id="title"></h1>
+    <p id="summary"></p>
+  </div>
+</header>
+
+<nav class="classtabs" id="classtabs" aria-label="Choose a class"></nav>
+<div class="bar" role="search">
+  <label class="search"><span aria-hidden="true">🔍</span><input id="q" type="search" placeholder="Search Thai name, English name, nickname or ID" aria-label="Search students"></label>
+  <div class="chips" role="group" aria-label="Filter">
+    <button class="chip" data-f="all" aria-pressed="true">All</button>
+    <button class="chip" data-f="Boy" aria-pressed="false">Boys</button>
+    <button class="chip" data-f="Girl" aria-pressed="false">Girls</button>
+    <button class="chip warn" data-f="missing" aria-pressed="false" id="missChip">Needs checking</button>
+  </div>
+  <div class="chips" role="group" aria-label="View">
+    <button class="chip" data-v="tags" aria-pressed="true">Name tags</button>
+    <button class="chip" data-v="table" aria-pressed="false">Table</button>
+    <button class="chip" data-v="attend" aria-pressed="false">📅 Attendance</button>
+  </div>
+  <button class="btn" id="dl" type="button">Download this class</button>
+  <button class="btn alt" id="dlAll" type="button">Download all classes</button>
+  <div class="count" id="count" aria-live="polite"></div>
+</div>
+
+<div class="remind" id="remind" hidden><span id="remindText"></span><button class="btn" type="button" id="remindBtn">Download backup now</button></div>
+<section class="tags" id="tags" aria-label="Students"></section>
+<section class="attend" id="attend" hidden aria-label="Attendance">
+  <div>
+    <div class="panel">
+      <div class="cal-h"><button type="button" id="calPrev" aria-label="Previous month">‹</button><b id="calTitle"></b><button type="button" id="calNext" aria-label="Next month">›</button></div>
+      <div class="cal" id="cal"></div>
+      <div class="legend"><span><i style="background:var(--green)"></i>Attendance taken</span><span><i style="background:var(--pink)"></i>Someone absent</span><span><i style="border:2px solid var(--yellow);width:6px;height:6px"></i>Today</span></div>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <b style="font-weight:600">Keep your records safe</b>
+      <p class="saved" style="margin:4px 0 10px">Everything saves on this device automatically. Download a backup now and then, and use it to move your records to another computer or phone.</p>
+      <div class="savebar">
+        <button class="btn" type="button" id="bkDown">Download backup</button>
+        <label class="btn ghost" style="cursor:pointer">Restore backup<input type="file" id="bkUp" accept=".json,application/json" hidden></label>
+        <button class="btn alt" type="button" id="attCsv">Attendance CSV (this class)</button>
+        <label class="btn ghost" style="cursor:pointer">Update roster from file<input type="file" id="rosterUp" accept=".json,application/json" hidden></label>
+      </div>
+      <p class="saved" id="savedAt" style="margin-top:10px"></p>
+    </div>
+  </div>
+  <div>
+    <div class="panel">
+      <div class="dayhead"><h3 id="dayTitle"></h3>
+        <button class="btn" type="button" id="allP">Everyone present</button>
+        <button class="btn ghost" type="button" id="clearDay">Clear this day</button></div>
+      <div class="sumchips" id="sum"></div>
+      <ul class="alist" id="alist"></ul>
+      <label class="saved" for="dayNote" style="display:block;margin-top:12px">Note for this day (what you taught, homework, anything to remember)</label>
+      <textarea class="daynote" id="dayNote" placeholder="e.g. Unit 6 vocabulary quiz"></textarea>
+    </div>
+    <div class="panel" style="margin-top:14px;overflow-x:auto">
+      <b style="font-weight:600">Totals for this class</b> <span class="saved" id="totInfo"></span>
+      <table class="totals"><thead><tr><th>No.</th><th>Nickname</th><th>Present</th><th>Absent</th><th>Excused</th><th>Attendance</th></tr></thead><tbody id="totals"></tbody></table>
+    </div>
+  </div>
+</section>
+<section class="tablewrap" id="tablewrap" hidden>
+  <table><thead><tr><th>No.</th><th>ID</th><th>Nickname</th><th>Call them</th><th>Thai name</th><th>English name</th><th>Status</th><th></th></tr></thead><tbody id="tbody"></tbody></table>
+</section>
+<dialog id="editDlg" aria-labelledby="editTitle"><form class="dlg" method="dialog" id="editForm">
+  <h2 id="editTitle">Edit student</h2><p class="muted" id="editSub"></p>
+  <div class="form">
+    <label>Nickname<input name="Nickname"></label>
+    <label>Call them<input name="Call them"></label>
+    <label>Title (Thai)<select name="Title (Thai)"><option>เด็กชาย</option><option>นาย</option><option>เด็กหญิง</option><option>นางสาว</option></select></label>
+    <label>Gender<select name="Gender"><option>Boy</option><option>Girl</option></select></label>
+    <label>First name (Thai)<input name="First name (Thai)"></label>
+    <label>Last name (Thai)<input name="Last name (Thai)"></label>
+    <label>First name (English)<input name="First name (English)"></label>
+    <label>Last name (English)<input name="Last name (English)"></label>
+    <label class="wide">Private note (only you see this, and it isn’t included in the CSV files)<textarea name="_tnote" rows="2"></textarea></label>
+  </div>
+  <div class="row"><button class="btn danger" type="button" id="editReset">Reset to original</button><button class="btn ghost" type="button" id="editCancel">Cancel</button><button class="btn" type="submit" id="editSave">Save</button></div>
+</form></dialog>
+<p class="empty" id="empty" hidden>No students match that search. Try part of a name or the student ID.</p>
+<div class="extra" id="extra" hidden></div>
+<p class="note">English names use each student’s own spelling from their All About Me sheet. Names with a dotted pink underline were romanized from Thai because there’s no worksheet for that student yet, so please check them. Colour bands show each student’s favourite colour.</p>
+</div>
+
+<script>function startApp(ALL, EXTRA, INITIAL_DB, STORE){
+
+const CLASSES = Object.keys(ALL);
+/* ---------- saved on this device ---------- */
+const STORE_KEY = 'class-roster-data-v1';
+const ORIG = JSON.parse(JSON.stringify(ALL));
+let DB = Object.assign({ edits: {}, att: {}, lastBackup: null, savedAt: null }, INITIAL_DB || {});
+Object.values(DB.att || {}).forEach(days => Object.values(days).forEach(d => Object.keys(d.m || {}).forEach(k => { if (d.m[k] === 'L') d.m[k] = 'P'; })));
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+function saveDB(){
+  DB.savedAt = new Date().toISOString();
+  STORE.save(DB);
+  showSaved();
+}
+const TITLE_EN = {'เด็กชาย':'Mr.','นาย':'Mr.','เด็กหญิง':'Miss','นางสาว':'Miss'};
+function applyEdits(c){
+  ALL[c] = ORIG[c].map(r => {
+    const e = DB.edits[r['Student ID']]; if (!e) return r;
+    const x = Object.assign({}, r, e.fields || {});
+    x['Full name (Thai)'] = `${x['Title (Thai)']}${x['First name (Thai)']} ${x['Last name (Thai)']}`;
+    x['Title (English)'] = TITLE_EN[x['Title (Thai)']] || x['Title (English)'];
+    x['Full name (English)'] = `${x['Title (English)']} ${x['First name (English)']} ${x['Last name (English)']}`;
+    x._edited = true; x._tnote = e.note || '';
+    return x;
+  });
+}
+CLASSES.forEach(applyEdits);
+let cur = CLASSES[0], ROWS = ALL[cur];
+const $ = s => document.querySelector(s);
+const missing = r => !r['Nickname'];
+const unsure = r => r['Match status'].includes('please check');
+const noSheet = r => !r._ws;
+function header(){
+  const nWs = ROWS.filter(r => r._ws).length, nAtt = ROWS.filter(r => !r._ws && r['Nickname']).length, nNone = ROWS.length - nWs - nAtt;
+  const nCheck = ROWS.filter(r => noSheet(r) || unsure(r)).length;
+  $('#badgeCls').textContent = cur; $('#title').textContent = `Class ${cur} roster`;
+  let s = `Semester 2, 2569. ${ROWS.length} students, ${nWs} matched to their All About Me sheets`;
+  if (nAtt) s += `, ${nAtt} with a nickname from your attendance sheet only`;
+  if (nNone) s += `, ${nNone} with no nickname yet`;
+  $('#summary').textContent = s + '.';
+  $('#missChip').textContent = `Needs checking (${nCheck})`; $('#missChip').hidden = !nCheck;
+  const ex = EXTRA[cur] || [];
+  $('#extra').hidden = !ex.length;
+  $('#extra').innerHTML = ex.length ? '<b>Worksheets in this class pile that aren’t on the attendance list:</b> ' : '';
+  if (ex.length) $('#extra').append(ex.join(', ') + '. They may belong to another class, or the name may be spelled differently.');
+  document.querySelectorAll('.ctab').forEach(b => b.setAttribute('aria-current', String(b.dataset.c === cur)));
+  document.title = `Class ${cur} roster`;
+}
+const tabs = $('#classtabs');
+CLASSES.forEach(c => {
+  const b = el('button', 'ctab'); b.type = 'button'; b.dataset.c = c;
+  b.append(document.createTextNode('ม.' + c), el('small', '', ALL[c].length + ' students'));
+  b.onclick = () => setClass(c); tabs.append(b);
+});
+function setClass(c){
+  cur = c; ROWS = ALL[c]; filter = 'all'; selDate = selDate || todayStr();
+  document.querySelectorAll('[data-f]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.f === 'all')));
+  try { history.replaceState(null, '', '#c-' + c.replace('/', '-')); } catch(e) {}
+  header(); render();
+}
+
+let filter = 'all', view = 'tags', q = '';
+function el(tag, cls, text){const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e}
+function matches(r){
+  if (filter === 'missing' && !noSheet(r) && !unsure(r)) return false;
+  if ((filter === 'Boy' || filter === 'Girl') && r['Gender'] !== filter) return false;
+  if (!q) return true;
+  const hay = [r['Full name (Thai)'], r['Full name (English)'], r['Nickname'], r['Call them'], r['Student ID'], String(r['No'])].join(' ').toLowerCase();
+  return hay.includes(q);
+}
+function render(){
+  const list = ROWS.filter(matches);
+  $('#count').textContent = list.length === ROWS.length ? `Showing all ${list.length} students` : `Showing ${list.length} of ${ROWS.length} students`;
+  $('#empty').hidden = list.length > 0;
+  const tags = $('#tags'), tb = $('#tbody');
+  tags.innerHTML = ''; tb.innerHTML = '';
+  tags.hidden = view !== 'tags'; $('#tablewrap').hidden = view !== 'table' || !list.length; $('#attend').hidden = view !== 'attend';
+  if (view === 'attend') { renderAttend(list); }
+  list.forEach(r => {
+    const miss = missing(r), attOnly = !r._ws && !!r['Nickname'];
+    const romanized = r['English name source'].startsWith('Romanized');
+    // name tag
+    const t = el('article', 'tag' + (miss ? ' missing' : attOnly ? ' attonly' : ''));
+    const top = el('div', 'top');
+    top.style.background = r._c || 'var(--pink)';
+    const no = el('span', 'no', r['No']); no.setAttribute('aria-label', 'Number ' + r['No']);
+    top.append(no, el('span', 'hello', miss ? 'Nickname unknown' : attOnly ? 'From attendance sheet' : 'Hello, my name is'));
+    const b = el('div', 'body');
+    b.append(el('div', 'nick', miss ? '?' : r['Nickname']));
+    if (!miss && r['Call them'] && r['Call them'] !== r['Nickname']) b.append(el('div', 'call', 'Call them: ' + r['Call them']));
+    if (r._ws && r['Nickname on attendance sheet'] && r['Nickname on attendance sheet'].toLowerCase() !== r['Nickname'].toLowerCase() && r['Nickname on attendance sheet'].toLowerCase() !== r['Call them'].toLowerCase()) b.append(el('div', 'call', 'Your attendance sheet: ' + r['Nickname on attendance sheet']));
+    b.append(el('div', 'th', r['Full name (Thai)']));
+    const en = el('div', 'en'); const ens = el('span', romanized ? 'rom' : '', r['Full name (English)']); en.append(ens); b.append(en);
+    if (miss || attOnly) b.append(el('div', 'flag', r['Match status'] + '.'));
+    if (!miss && r['Match status'].includes('please check')) b.append(el('div', 'flag', 'Handwriting on the worksheet was unclear, so please check this match.'));
+    if (r._tnote) b.append(el('div', 'tnote', '📝 ' + r._tnote));
+    const id = el('div', 'id'); const left = el('span', '', 'ID ' + r['Student ID'] + ' · ' + (r['Gender'] === 'Boy' ? 'Boy' : 'Girl'));
+    if (r._edited) left.append(el('span', 'edited', 'edited'));
+    const eb = el('button', 'editbtn', '✏️ Edit'); eb.type = 'button'; eb.onclick = () => openEdit(r['Student ID']);
+    id.append(left, eb);
+    b.append(id); t.append(top, b); tags.append(t);
+    // table row
+    const tr = el('tr', miss ? 'missing' : attOnly ? 'attonly' : '');
+    [r['No'], r['Student ID'], miss ? '?' : r['Nickname'], miss ? '' : r['Call them'], r['Full name (Thai)'], r['Full name (English)'] + (romanized ? ' (romanized)' : ''), miss ? 'No sheet yet' : attOnly ? 'Attendance-sheet nickname' : (unsure(r) ? 'Matched, please check' : 'Matched')].forEach((v, i) => {
+      const td = el('td', i === 2 ? 'nick' : '', v); tr.append(td);
+    });
+    const etd = el('td'); const eb2 = el('button', 'editbtn', '✏️'); eb2.type = 'button'; eb2.setAttribute('aria-label', 'Edit ' + (r['Nickname'] || r['Full name (Thai)'])); eb2.onclick = () => openEdit(r['Student ID']); etd.append(eb2); tr.append(etd);
+    tb.append(tr);
+  });
+}
+document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => {
+  filter = b.dataset.f; document.querySelectorAll('[data-f]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); render();
+});
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => {
+  view = b.dataset.v; document.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); render();
+});
+$('#q').addEventListener('input', e => { q = e.target.value.trim().toLowerCase(); render(); });
+function download(rows, name){
+  const cols = Object.keys(rows[0]).filter(k => !k.startsWith('_'));
+  const esc = v => { v = String(v ?? ''); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const csv = '\ufeff' + [cols.join(','), ...rows.map(r => cols.map(c => esc(r[c])).join(','))].join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8'})); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+$('#dl').onclick = () => download(ROWS, `roster-${cur.replace('/', '-')}.csv`);
+$('#dlAll').onclick = () => download(CLASSES.flatMap(c => ALL[c]), 'roster-all-classes.csv');
+/* ---------- edit a card ---------- */
+const dlg = $('#editDlg'), form = $('#editForm'); let editId = null;
+const EDIT_FIELDS = ['Nickname','Call them','Title (Thai)','Gender','First name (Thai)','Last name (Thai)','First name (English)','Last name (English)'];
+function openEdit(id){
+  editId = id; const r = ROWS.find(x => x['Student ID'] === id);
+  $('#editSub').textContent = `Class ${cur}, No. ${r['No']}, ID ${id}. Changes save on this device and show in the CSV downloads.`;
+  EDIT_FIELDS.forEach(f => form.elements[f].value = r[f] || '');
+  form.elements['_tnote'].value = r._tnote || '';
+  dlg.showModal();
+}
+form.addEventListener('submit', e => {
+  e.preventDefault();
+  const orig = ORIG[cur].find(x => x['Student ID'] === editId), fields = {};
+  EDIT_FIELDS.forEach(f => { const v = form.elements[f].value.trim(); if (v !== (orig[f] || '')) fields[f] = v; });
+  const note = form.elements['_tnote'].value.trim();
+  if (Object.keys(fields).length || note) DB.edits[editId] = { fields, note }; else delete DB.edits[editId];
+  saveDB(); applyEdits(cur); ROWS = ALL[cur]; dlg.close(); render();
+});
+$('#editCancel').onclick = () => dlg.close();
+$('#editReset').onclick = () => { if (confirm('Undo all your edits for this student?')) { delete DB.edits[editId]; saveDB(); applyEdits(cur); ROWS = ALL[cur]; dlg.close(); render(); } };
+
+/* ---------- attendance ---------- */
+const MARKS = [['P','Present'],['A','Absent'],['E','Excused']];
+const pad = n => String(n).padStart(2, '0');
+const toStr = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const todayStr = () => toStr(new Date());
+let selDate = todayStr(), calMonth = null;
+const classAtt = () => (DB.att[cur] = DB.att[cur] || {});
+function dayRec(d, create){ const a = classAtt(); if (!a[d] && create) a[d] = { m: {}, note: '' }; return a[d]; }
+function cleanDay(d){ const a = classAtt(); const r = a[d]; if (r && !Object.keys(r.m).length && !r.note) delete a[d]; }
+function renderCal(){
+  const sel = new Date(selDate + 'T00:00:00');
+  if (!calMonth) calMonth = new Date(sel.getFullYear(), sel.getMonth(), 1);
+  $('#calTitle').textContent = calMonth.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  const cal = $('#cal'); cal.innerHTML = '';
+  ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(d => cal.append(el('div', 'dow', d)));
+  const first = new Date(calMonth); const shift = (first.getDay() + 6) % 7; first.setDate(1 - shift);
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(first); d.setDate(first.getDate() + i); const ds = toStr(d);
+    const b = el('button', 'day' + (d.getMonth() !== calMonth.getMonth() ? ' other' : '') + (ds === todayStr() ? ' today' : '') + (ds === selDate ? ' sel' : ''), String(d.getDate()));
+    b.type = 'button'; b.setAttribute('aria-label', d.toDateString());
+    const rec = classAtt()[ds];
+    if (rec && (Object.keys(rec.m).length || rec.note)) { const dot = el('span', 'dot' + (Object.values(rec.m).includes('A') ? ' warn' : '')); b.append(dot); }
+    b.onclick = () => { selDate = ds; if (d.getMonth() !== calMonth.getMonth()) calMonth = new Date(d.getFullYear(), d.getMonth(), 1); render(); };
+    cal.append(b);
+  }
+}
+$('#calPrev').onclick = () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1); renderCal(); };
+$('#calNext').onclick = () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1); renderCal(); };
+function renderAttend(list){
+  renderCal();
+  const d = new Date(selDate + 'T00:00:00');
+  $('#dayTitle').textContent = d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const rec = dayRec(selDate, false) || { m: {}, note: '' };
+  const counts = { P: 0, A: 0, E: 0 }; ROWS.forEach(r => { const s = rec.m[r['Student ID']]; if (s in counts) counts[s]++; });
+  const unmarked = ROWS.length - counts.P - counts.A - counts.E;
+  const sum = $('#sum'); sum.innerHTML = '';
+  MARKS.forEach(([k, lab]) => sum.append(el('span', '', `${lab}: ${counts[k]}`)));
+  sum.append(el('span', '', `Not marked: ${unmarked}`));
+  const ul = $('#alist'); ul.innerHTML = '';
+  list.forEach(r => {
+    const id = r['Student ID'], li = el('li');
+    li.append(el('span', 'no', r['No']));
+    const who = el('span', 'who'); who.append(el('b', '', r['Nickname'] || '?'), el('small', '', r['Full name (Thai)'])); li.append(who);
+    const seg = el('span', 'seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Attendance for ' + (r['Nickname'] || r['Full name (Thai)']));
+    MARKS.forEach(([k, lab]) => {
+      const b = el('button', '', k); b.type = 'button'; b.dataset.s = k; b.title = lab; b.setAttribute('aria-label', lab);
+      b.setAttribute('aria-pressed', String(rec.m[id] === k));
+      b.onclick = () => { const R = dayRec(selDate, true); if (R.m[id] === k) delete R.m[id]; else R.m[id] = k; cleanDay(selDate); saveDB(); render(); };
+      seg.append(b);
+    });
+    li.append(seg); ul.append(li);
+  });
+  const note = $('#dayNote'); if (document.activeElement !== note) note.value = rec.note || '';
+  renderTotals();
+}
+$('#dayNote').addEventListener('input', e => { const R = dayRec(selDate, true); R.note = e.target.value; cleanDay(selDate); saveDB(); renderCal(); });
+$('#allP').onclick = () => { const R = dayRec(selDate, true); ROWS.forEach(r => { if (!R.m[r['Student ID']]) R.m[r['Student ID']] = 'P'; }); saveDB(); render(); };
+$('#clearDay').onclick = () => { if (confirm('Clear all attendance marks and the note for this day?')) { delete classAtt()[selDate]; saveDB(); render(); } };
+function renderTotals(){
+  const days = Object.keys(classAtt()).filter(d => Object.keys(classAtt()[d].m).length).sort();
+  $('#totInfo').textContent = days.length ? `(${days.length} class day${days.length === 1 ? '' : 's'} recorded)` : '(no days recorded yet)';
+  const tb = $('#totals'); tb.innerHTML = '';
+  ROWS.forEach(r => {
+    const c = { P: 0, A: 0, E: 0 }; days.forEach(d => { const s = classAtt()[d].m[r['Student ID']]; if (s in c) c[s]++; });
+    const marked = c.P + c.A + c.E, pct = marked ? Math.round(c.P / marked * 100) + '%' : '—';
+    const tr = el('tr'); tr.append(el('td', 'n', r['No']), el('td', 'nick', r['Nickname'] || '?'));
+    [c.P, c.A, c.E].forEach(v => tr.append(el('td', 'n', v))); tr.append(el('td', 'n', pct)); tb.append(tr);
+  });
+}
+function showSaved(){
+  $('#savedAt').textContent = DB.savedAt ? STORE.label + ' Last saved: ' + new Date(DB.savedAt).toLocaleString('en-GB') + (DB.lastBackup ? '. Last backup: ' + new Date(DB.lastBackup).toLocaleDateString('en-GB') + '.' : '. No backup downloaded yet.') : 'Nothing saved yet.';
+  const hasData = Object.values(DB.att).some(c => Object.keys(c).length) || Object.keys(DB.edits).length;
+  const old = !DB.lastBackup || (Date.now() - new Date(DB.lastBackup)) > 7 * 864e5;
+  $('#remind').hidden = !(hasData && old);
+  $('#remindText').textContent = DB.lastBackup ? 'It’s been over a week since your last backup file. Your data is safe in Firebase, but an extra copy never hurts.' : 'Your data is saved in Firebase. Download a backup file now and then for an extra copy.';
+  if (!STORE.cloud) $('#remindText').textContent = 'You’re in local mode, so your data is only on this device. Download a backup so you never lose it.';
+}
+function backup(){
+  const blob = new Blob([JSON.stringify({ app: 'class-roster', version: 2, exported: new Date().toISOString(), roster: STORE.rosterForBackup(), edits: DB.edits, att: DB.att }, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `roster-backup-${todayStr()}.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  DB.lastBackup = new Date().toISOString(); saveDB();
+}
+$('#bkDown').onclick = backup; $('#remindBtn').onclick = backup;
+$('#bkUp').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    if (data.app !== 'class-roster') throw new Error('not a roster backup');
+    if (!confirm('Restore this backup? It replaces the attendance and card edits in your account.')) return;
+    if (data.roster && data.roster.order) { await STORE.saveRoster(data.roster); }
+    DB.edits = data.edits || {}; DB.att = data.att || {}; saveDB();
+    if (data.roster && data.roster.order) { await STORE.flush(); alert('Backup restored. The page will reload.'); location.reload(); return; }
+    CLASSES.forEach(applyEdits); ROWS = ALL[cur]; render();
+    alert('Backup restored.');
+  } catch (err) { alert('That file isn’t a roster backup.'); }
+  e.target.value = '';
+};
+$('#attCsv').onclick = () => {
+  const days = Object.keys(classAtt()).filter(d => Object.keys(classAtt()[d].m).length).sort();
+  const esc = v => { v = String(v ?? ''); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const head = ['No', 'Student ID', 'Nickname', 'Full name (Thai)', ...days, 'Present', 'Absent', 'Excused', 'Attendance %'];
+  const lines = [head.join(',')];
+  ROWS.forEach(r => {
+    const c = { P: 0, A: 0, E: 0 };
+    const cells = days.map(d => { const s = classAtt()[d].m[r['Student ID']] || ''; if (s in c) c[s]++; return s; });
+    const marked = c.P + c.A + c.E;
+    lines.push([r['No'], r['Student ID'], r['Nickname'], r['Full name (Thai)'], ...cells, c.P, c.A, c.E, marked ? Math.round(c.P / marked * 100) : ''].map(esc).join(','));
+  });
+  lines.push(['', '', '', 'Notes', ...days.map(d => classAtt()[d].note || '')].map(esc).join(','));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+  a.download = `attendance-${cur.replace('/', '-')}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$('#rosterUp').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const data = JSON.parse(await f.text()); const roster = data.roster || data;
+    if (!roster.order || !roster.classes) throw new Error('bad');
+    if (!confirm('Update the class lists from this file? Your attendance and card edits stay as they are.')) return;
+    await STORE.saveRoster(roster); alert('Class lists updated. The page will reload.'); location.reload();
+  } catch (err) { alert('That file isn’t a roster file.'); }
+  e.target.value = '';
+};
+showSaved();
+const h = (location.hash.match(/^#c-(\d+)-(\d+)$/) || []);
+setClass(h.length ? (h[1] + '/' + h[2]) in ALL ? h[1] + '/' + h[2] : cur : cur);
+
+}
+window.startApp = startApp;
+</script>
+
+<script src="firebase-config.js"></script>
+<script type="module">
+const V = '10.12.2';
+const $ = s => document.querySelector(s);
+const gateMsg = $('#gateMsg'), box = $('#gateBox');
+const cfg = window.FIREBASE_CONFIG;
+const configured = cfg && cfg.apiKey && !String(cfg.apiKey).includes('PASTE');
+function showGate(msg, html){ $('#gate').hidden = false; $('#app').hidden = true; gateMsg.textContent = msg; box.innerHTML = html || ''; box.hidden = !html; }
+function rosterFromFile(data){ const r = data.roster || data; if (!r || !r.order || !r.classes) throw new Error('not a roster file'); return r; }
+function launch(roster, db, store){
+  const ALL = {}, EXTRA = {};
+  roster.order.forEach(c => { ALL[c] = roster.classes[c].rows; EXTRA[c] = roster.classes[c].extra || []; });
+  $('#gate').hidden = true; $('#app').hidden = false;
+  window.startApp(ALL, EXTRA, db, store);
+}
+function importBox(onFile){
+  showGate('One last step: import your class lists.', `<p>Choose the private roster file I gave you (<code>PRIVATE-roster-data.json</code>). You only need to do this once. After that, everything loads from your account.</p>
+  <p>You can also choose a backup file you downloaded earlier.</p>
+  <div class="savebar"><label class="btn" style="cursor:pointer">Choose roster file<input type="file" id="seed" accept=".json,application/json" hidden></label></div>`);
+  $('#seed').onchange = async e => { try { const data = JSON.parse(await e.target.files[0].text()); await onFile(data); } catch (err) { alert('That file isn’t a roster file.'); } };
+}
+/* ---------- local mode (no Firebase yet) ---------- */
+function localStore(){
+  const K = 'class-roster-data-v1', KR = 'class-roster-list-v1';
+  return {
+    cloud: false, label: 'Saved on this device only.',
+    save(db){ try { localStorage.setItem(K, JSON.stringify(db)); } catch (e) { alert('Could not save on this device. Please download a backup.'); } },
+    async flush(){},
+    async saveRoster(r){ localStorage.setItem(KR, JSON.stringify(r)); },
+    rosterForBackup(){ try { return JSON.parse(localStorage.getItem(KR)); } catch (e) { return null; } },
+    load(){ let db = {}, r = null; try { db = JSON.parse(localStorage.getItem(K) || '{}'); r = JSON.parse(localStorage.getItem(KR) || 'null'); } catch (e) {} return { db, r }; }
+  };
+}
+async function runLocal(){
+  const st = localStore(), { db, r } = st.load();
+  if (r) return launch(r, db, st);
+  importBox(async data => { const roster = rosterFromFile(data); await st.saveRoster(roster); const d = { edits: data.edits || {}, att: data.att || {} }; st.save(d); launch(roster, d, st); });
+}
+/* ---------- Firebase mode ---------- */
+async function runFirebase(){
+  const { initializeApp } = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
+  const A = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`);
+  const F = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
+  const app = initializeApp(cfg);
+  const auth = A.getAuth(app);
+  const fs = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) });
+  try { await A.getRedirectResult(auth); } catch (e) {}
+  A.onAuthStateChanged(auth, async user => {
+    if (!user) {
+      showGate('Sign in to open your class rosters.', `<p>Your rosters, card edits and attendance are saved in your Firebase account, so only you can see them.</p>
+        <div class="savebar"><button class="btn" type="button" id="gin">Sign in with Google</button></div>`);
+      $('#gin').onclick = async () => {
+        const p = new A.GoogleAuthProvider();
+        try { await A.signInWithPopup(auth, p); } catch (e) { if (String(e.code).includes('popup')) { await A.signInWithRedirect(auth, p); } else { alert('Sign-in failed: ' + (e.message || e)); } }
+      };
+      $('#acct').hidden = true; return;
+    }
+    $('#acct').hidden = false; $('#acctText').textContent = 'Signed in as ' + (user.email || 'you');
+    $('#signOut').onclick = async () => { await A.signOut(auth); location.reload(); };
+    showGate('Loading your rosters…');
+    const base = `users/${user.uid}`;
+    const D = path => F.doc(fs, base + '/' + path);
+    const keyOf = c => c.replace('/', '-');
+    const written = {};
+    let store;
+    store = {
+      cloud: true, label: 'Saved to your Firebase account.',
+      _t: null,
+      save(db){
+        clearTimeout(this._t); this._pending = db;
+        this._t = setTimeout(() => this.flush(), 500);
+      },
+      async flush(){
+        clearTimeout(this._t); const db = this._pending; this._pending = null; if (!db) return;
+        {
+          try {
+            const batch = F.writeBatch(fs);
+            batch.set(D('meta/state'), { edits: db.edits || {}, lastBackup: db.lastBackup || null, savedAt: db.savedAt || null });
+            Object.entries(db.att || {}).forEach(([c, days]) => {
+              const s = JSON.stringify(days); if (written[c] === s) return; written[c] = s;
+              batch.set(D('attendance/' + keyOf(c)), { cls: c, days });
+            });
+            await batch.commit();
+          } catch (e) { console.error(e); alert('Couldn’t save to Firebase: ' + (e.message || e)); }
+        }
+      },
+      async saveRoster(r){
+        const batch = F.writeBatch(fs);
+        batch.set(D('meta/roster'), { order: r.order, updated: new Date().toISOString() });
+        r.order.forEach(c => batch.set(D('roster/' + keyOf(c)), { cls: c, rows: r.classes[c].rows, extra: r.classes[c].extra || [] }));
+        await batch.commit(); this._roster = r;
+      },
+      rosterForBackup(){ return this._roster || null; }
+    };
+    try {
+      const meta = await F.getDoc(D('meta/roster'));
+      let roster = null;
+      if (meta.exists()) {
+        const order = meta.data().order, classes = {};
+        const snaps = await F.getDocs(F.collection(fs, base + '/roster'));
+        snaps.forEach(s => { const d = s.data(); classes[d.cls] = { rows: d.rows, extra: d.extra || [] }; });
+        roster = { order: order.filter(c => classes[c]), classes };
+        store._roster = roster;
+      }
+      const st = await F.getDoc(D('meta/state'));
+      const db = st.exists() ? st.data() : {};
+      db.att = {};
+      (await F.getDocs(F.collection(fs, base + '/attendance'))).forEach(s => { const d = s.data(); db.att[d.cls] = d.days || {}; written[d.cls] = JSON.stringify(d.days || {}); });
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') store.flush(); });
+      window.addEventListener('pagehide', () => store.flush());
+      if (roster) return launch(roster, db, store);
+      importBox(async data => {
+        const r = rosterFromFile(data); await store.saveRoster(r);
+        const d = { edits: data.edits || db.edits || {}, att: data.att || {}, lastBackup: null, savedAt: new Date().toISOString() };
+        store.save(d); launch(r, d, store);
+      });
+    } catch (e) {
+      showGate('Couldn’t load from Firebase.', `<p>${String(e.message || e)}</p><p>Check that Firestore is turned on and the security rules are published (steps 4 and 5 in the setup guide).</p>`);
+    }
+  });
+}
+if (configured) runFirebase().catch(e => showGate('Couldn’t start Firebase.', `<p>${String(e.message || e)}</p><p>Check <code>firebase-config.js</code>.</p>`));
+else {
+  showGate('Firebase isn’t set up yet.', `<p>Paste your Firebase settings into <code>firebase-config.js</code> to save everything to your account (see the setup guide).</p>
+    <p>Until then you can use local mode, which saves on this device only.</p>
+    <div class="savebar"><button class="btn" type="button" id="useLocal">Use local mode for now</button></div>`);
+  $('#useLocal').onclick = runLocal;
+}
+</script>
+</body>
+</html>
