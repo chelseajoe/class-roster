@@ -538,8 +538,22 @@ window.startApp = startApp;
 const V = '10.12.2';
 const $ = s => document.querySelector(s);
 const gateMsg = $('#gateMsg'), box = $('#gateBox');
-const cfg = window.FIREBASE_CONFIG;
-const configured = cfg && cfg.apiKey && !String(cfg.apiKey).includes('PASTE');
+let cfg = window.FIREBASE_CONFIG;
+const FIELDS = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId'];
+const okCfg = c => c && c.apiKey && c.projectId && !FIELDS.some(f => String(c[f] || '').includes('PASTE'));
+/* If firebase-config.js didn't load cleanly (curly quotes, pasted import lines, a different variable name),
+   read the file as text and pick out the six settings ourselves. */
+async function readConfigFile(){
+  let res;
+  try { res = await fetch('firebase-config.js', { cache: 'no-store' }); } catch (e) { return { problem: 'offline' }; }
+  if (!res.ok) return { problem: 'missing' };
+  const text = (await res.text()).replace(/[\u201C\u201D\u201E\u2033]/g, '"').replace(/[\u2018\u2019\u2032]/g, "'");
+  const c = {};
+  FIELDS.forEach(f => { const m = text.match(new RegExp(f + '\\s*[:=]\\s*["\'`]([^"\'`]+)["\'`]')); if (m) c[f] = m[1].trim(); });
+  if (FIELDS.some(f => String(c[f] || '').includes('PASTE'))) return { problem: 'placeholder', cfg: c };
+  if (!c.apiKey || !c.projectId) return { problem: 'unreadable', text };
+  return { cfg: c };
+}
 function showGate(msg, html){ $('#gate').hidden = false; $('#app').hidden = true; gateMsg.textContent = msg; box.innerHTML = html || ''; box.hidden = !html; }
 function rosterFromFile(data){ const r = data.roster || data; if (!r || !r.order || !r.classes) throw new Error('not a roster file'); return r; }
 function launch(roster, db, store){
@@ -654,13 +668,23 @@ async function runFirebase(){
     }
   });
 }
-if (configured) runFirebase().catch(e => showGate('Couldn’t start Firebase.', `<p>${String(e.message || e)}</p><p>Check <code>firebase-config.js</code>.</p>`));
+(async () => {
+let problem = null;
+if (!okCfg(cfg)) { const r = await readConfigFile(); if (r.cfg && !r.problem) cfg = r.cfg; else problem = r.problem; }
+if (okCfg(cfg)) runFirebase().catch(e => showGate('Couldn’t start Firebase.', `<p>${String(e.message || e)}</p><p>Check the values in <code>firebase-config.js</code>.</p>`));
 else {
-  showGate('Firebase isn’t set up yet.', `<p>Paste your Firebase settings into <code>firebase-config.js</code> to save everything to your account (see the setup guide).</p>
+  const why = {
+    missing: `The site can’t find <code>firebase-config.js</code>. Check that it’s uploaded next to <code>index.html</code> (not in a folder) and named exactly <code>firebase-config.js</code>, not <code>firebase-config (1).js</code> or <code>firebase-config.js.txt</code>.`,
+    placeholder: `<code>firebase-config.js</code> was found, but it still has <code>PASTE_YOUR_…</code> in it. Replace every one with your Firebase values, then upload it again.`,
+    unreadable: `<code>firebase-config.js</code> was found, but the settings couldn’t be read. Make sure it has lines like <code>apiKey: "AIza…"</code> and <code>projectId: "your-project"</code>.`,
+    offline: `Couldn’t check <code>firebase-config.js</code>. Are you online?`
+  }[problem] || `Paste your Firebase settings into <code>firebase-config.js</code> (see the setup guide).`;
+  showGate('Firebase isn’t set up yet.', `<p>${why}</p>
     <p>Until then you can use local mode, which saves on this device only.</p>
     <div class="savebar"><button class="btn" type="button" id="useLocal">Use local mode for now</button></div>`);
   $('#useLocal').onclick = runLocal;
 }
+})();
 </script>
 </body>
 </html>
