@@ -191,6 +191,9 @@ dialog::backdrop{background:rgba(20,15,40,.45)}
 .hist .what{font-weight:500}
 .hist .who{font-family:var(--hand);font-size:1.1rem;color:var(--ink)}
 .seltools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.checkbtn{margin-top:8px;display:inline-block}
+.checkbtn[aria-pressed="true"]{background:color-mix(in srgb,var(--green) 22%,var(--card));border-color:var(--green)}
+.form label.chk{flex-direction:row;align-items:center;gap:8px;color:var(--text);font-size:.95rem}
 </style>
 </head>
 <body>
@@ -320,6 +323,7 @@ dialog::backdrop{background:rgba(20,15,40,.45)}
     <label>Last name (Thai)<input name="Last name (Thai)"></label>
     <label>First name (English)<input name="First name (English)"></label>
     <label>Last name (English)<input name="Last name (English)"></label>
+    <label class="wide chk" id="chkRow"><input type="checkbox" name="_checked"> I’ve checked this student (take them off the Needs checking list)</label>
     <label class="wide">Private note (only you see this, and it isn’t included in the CSV files)<textarea name="_tnote" rows="2"></textarea></label>
   </div>
   <div class="row"><button class="btn danger" type="button" id="editRemove">Remove from roster</button><button class="btn danger" type="button" id="editReset">Reset to original</button><button class="btn ghost" type="button" id="editCancel">Cancel</button><button class="btn" type="submit" id="editSave">Save</button></div>
@@ -344,7 +348,7 @@ function saveDB(){
   showSaved();
 }
 const TITLE_EN = {'เด็กชาย':'Mr.','นาย':'Mr.','เด็กหญิง':'Miss','นางสาว':'Miss'};
-DB.added = DB.added || {}; DB.moved = DB.moved || {}; DB.hidden = DB.hidden || {}; DB.wins = DB.wins || {};
+DB.added = DB.added || {}; DB.moved = DB.moved || {}; DB.hidden = DB.hidden || {}; DB.wins = DB.wins || {}; DB.checked = DB.checked || {};
 const allIds = () => new Set([].concat(...CLASSES.map(k => ORIG[k].map(r => r['Student ID']))).concat(...Object.values(DB.added).map(a => a.map(r => r['Student ID']))));
 function findOrig(id){
   for (const k of CLASSES) { const r = ORIG[k].find(x => x['Student ID'] === id); if (r) return { r, home: k, added: false }; }
@@ -383,9 +387,12 @@ const $ = s => document.querySelector(s);
 const missing = r => !r['Nickname'];
 const unsure = r => r['Match status'].includes('please check');
 const noSheet = r => !r._ws;
+const wantsCheck = r => noSheet(r) || unsure(r);
+const isChecked = r => !!DB.checked[r['Student ID']];
+const needsCheck = r => wantsCheck(r) && !isChecked(r);
 function header(){
   const nWs = ROWS.filter(r => r._ws).length, nAtt = ROWS.filter(r => !r._ws && r['Nickname']).length, nNone = ROWS.length - nWs - nAtt;
-  const nCheck = ROWS.filter(r => noSheet(r) || unsure(r)).length;
+  const nCheck = ROWS.filter(needsCheck).length;
   $('#badgeCls').textContent = cur; $('#title').textContent = `Class ${cur} roster`;
   let s = `Semester 2, 2569. ${ROWS.length} students, ${nWs} matched to their All About Me sheets`;
   if (nAtt) s += `, ${nAtt} with a nickname from your attendance sheet only`;
@@ -415,7 +422,7 @@ function setClass(c){
 let filter = 'all', view = 'tags', q = '';
 function el(tag, cls, text){const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e}
 function matches(r){
-  if (filter === 'missing' && !noSheet(r) && !unsure(r)) return false;
+  if (filter === 'missing' && !needsCheck(r)) return false;
   if ((filter === 'Boy' || filter === 'Girl') && r['Gender'] !== filter) return false;
   if (!q) return true;
   const hay = [r['Full name (Thai)'], r['Full name (English)'], r['Nickname'], r['Call them'], r['Student ID'], String(r['No'])].join(' ').toLowerCase();
@@ -431,10 +438,10 @@ function render(){
   if (view === 'attend') { renderAttend(list); }
   if (view === 'wins') { renderWins(list); }
   list.forEach(r => {
-    const miss = missing(r), attOnly = !r._ws && !!r['Nickname'];
+    const miss = missing(r), attOnly = !r._ws && !!r['Nickname'], chk = isChecked(r) && wantsCheck(r);
     const romanized = r['English name source'].startsWith('Romanized');
     // name tag
-    const t = el('article', 'tag' + (miss ? ' missing' : attOnly ? ' attonly' : ''));
+    const t = el('article', 'tag' + (chk ? '' : miss ? ' missing' : attOnly ? ' attonly' : ''));
     const top = el('div', 'top');
     top.style.background = r._c || 'var(--pink)';
     const no = el('span', 'no', r['No']); no.setAttribute('aria-label', 'Number ' + r['No']);
@@ -445,19 +452,26 @@ function render(){
     if (r._ws && r['Nickname on attendance sheet'] && r['Nickname on attendance sheet'].toLowerCase() !== r['Nickname'].toLowerCase() && r['Nickname on attendance sheet'].toLowerCase() !== r['Call them'].toLowerCase()) b.append(el('div', 'call', 'Your attendance sheet: ' + r['Nickname on attendance sheet']));
     b.append(el('div', 'th', r['Full name (Thai)']));
     const en = el('div', 'en'); const ens = el('span', romanized ? 'rom' : '', r['Full name (English)']); en.append(ens); b.append(en);
-    if (miss || attOnly) b.append(el('div', 'flag', r['Match status'] + '.'));
-    if (!miss && r['Match status'].includes('please check')) b.append(el('div', 'flag', 'Handwriting on the worksheet was unclear, so please check this match.'));
+    if (!chk && (miss || attOnly)) b.append(el('div', 'flag', r['Match status'] + '.'));
+    if (!chk && !miss && r['Match status'].includes('please check')) b.append(el('div', 'flag', 'Handwriting on the worksheet was unclear, so please check this match.'));
+    if (wantsCheck(r)) {
+      const cb = el('button', 'editbtn checkbtn', chk ? '✓ Checked · undo' : '✓ Mark checked'); cb.type = 'button';
+      cb.setAttribute('aria-pressed', String(chk));
+      cb.onclick = () => { if (chk) delete DB.checked[r['Student ID']]; else DB.checked[r['Student ID']] = new Date().toISOString(); saveDB(); render(); header(); };
+      b.append(cb);
+    }
     if (r._tnote) b.append(el('div', 'tnote', '📝 ' + r._tnote));
     const id = el('div', 'id'); const left = el('span', '', 'ID ' + r['Student ID'] + ' · ' + (r['Gender'] === 'Boy' ? 'Boy' : 'Girl'));
     if (r._edited) left.append(el('span', 'edited', 'edited'));
     if (r._added) left.append(el('span', 'edited', 'added'));
     if (r._movedFrom) left.append(el('span', 'edited', 'moved'));
+    if (chk) left.append(el('span', 'edited', 'checked'));
     const eb = el('button', 'editbtn', '✏️ Edit'); eb.type = 'button'; eb.onclick = () => openEdit(r['Student ID']);
     id.append(left, eb);
     b.append(id); t.append(top, b); tags.append(t);
     // table row
-    const tr = el('tr', miss ? 'missing' : attOnly ? 'attonly' : '');
-    [r['No'], r['Student ID'], miss ? '?' : r['Nickname'], miss ? '' : r['Call them'], r['Full name (Thai)'], r['Full name (English)'] + (romanized ? ' (romanized)' : ''), miss ? 'No sheet yet' : attOnly ? 'Attendance-sheet nickname' : (unsure(r) ? 'Matched, please check' : 'Matched')].forEach((v, i) => {
+    const tr = el('tr', chk ? '' : miss ? 'missing' : attOnly ? 'attonly' : '');
+    [r['No'], r['Student ID'], miss ? '?' : r['Nickname'], miss ? '' : r['Call them'], r['Full name (Thai)'], r['Full name (English)'] + (romanized ? ' (romanized)' : ''), (miss ? 'No sheet yet' : attOnly ? 'Attendance-sheet nickname' : (unsure(r) ? 'Matched, please check' : 'Matched')) + (chk ? ' (checked ✓)' : '')].forEach((v, i) => {
       const td = el('td', i === 2 ? 'nick' : '', v); tr.append(td);
     });
     const etd = el('td'); const eb2 = el('button', 'editbtn', '✏️'); eb2.type = 'button'; eb2.setAttribute('aria-label', 'Edit ' + (r['Nickname'] || r['Full name (Thai)'])); eb2.onclick = () => openEdit(r['Student ID']); etd.append(eb2); tr.append(etd);
@@ -491,6 +505,7 @@ function openEdit(id){
   $('#editSub').textContent = `Class ${cur}, No. ${r['No']}, ID ${id}. Changes save to your account and show in the CSV downloads.`;
   EDIT_FIELDS.forEach(f => form.elements[f].value = r[f] || '');
   form.elements['_tnote'].value = r._tnote || ''; form.elements['_class'].value = cur;
+  $('#chkRow').hidden = !wantsCheck(r); form.elements['_checked'].checked = isChecked(r);
   $('#idRow').hidden = true; $('#editRemove').hidden = false; $('#editReset').hidden = false;
   dlg.showModal();
 }
@@ -502,6 +517,7 @@ function openAdd(){
   form.elements['Title (Thai)'].value = 'เด็กหญิง'; form.elements['Gender'].value = 'Girl';
   form.elements['No'].value = String(Math.max(0, ...ROWS.map(r => +r['No'] || 0)) + 1);
   form.elements['_tnote'].value = ''; form.elements['_sid'].value = ''; form.elements['_class'].value = cur;
+  $('#chkRow').hidden = true;
   $('#idRow').hidden = false; $('#editRemove').hidden = true; $('#editReset').hidden = true;
   dlg.showModal(); form.elements['Nickname'].focus();
 }
@@ -531,6 +547,7 @@ form.addEventListener('submit', e => {
   const note = val('_tnote');
   if (Object.keys(fields).length || note) DB.edits[editId] = { fields, note }; else delete DB.edits[editId];
   if (toCls === o.home) delete DB.moved[editId]; else DB.moved[editId] = toCls;
+  if (!$('#chkRow').hidden) { if (form.elements['_checked'].checked) DB.checked[editId] = DB.checked[editId] || new Date().toISOString(); else delete DB.checked[editId]; }
   saveDB(); dlg.close(); refreshAll();
 });
 $('#editRemove').onclick = () => {
@@ -724,7 +741,7 @@ function showSaved(){
   if (!STORE.cloud) $('#remindText').textContent = 'You’re in local mode, so your data is only on this device. Download a backup so you never lose it.';
 }
 function backup(){
-  const blob = new Blob([JSON.stringify({ app: 'class-roster', version: 2, exported: new Date().toISOString(), roster: STORE.rosterForBackup(), edits: DB.edits, added: DB.added, moved: DB.moved, hidden: DB.hidden, att: DB.att, wins: DB.wins }, null, 1)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify({ app: 'class-roster', version: 2, exported: new Date().toISOString(), roster: STORE.rosterForBackup(), edits: DB.edits, added: DB.added, moved: DB.moved, hidden: DB.hidden, checked: DB.checked, att: DB.att, wins: DB.wins }, null, 1)], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `roster-backup-${todayStr()}.json`; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   DB.lastBackup = new Date().toISOString(); saveDB();
@@ -737,7 +754,7 @@ $('#bkUp').onchange = async e => {
     if (data.app !== 'class-roster') throw new Error('not a roster backup');
     if (!confirm('Restore this backup? It replaces the attendance and card edits in your account.')) return;
     if (data.roster && data.roster.order) { await STORE.saveRoster(data.roster); }
-    DB.edits = data.edits || {}; DB.att = data.att || {}; DB.added = data.added || {}; DB.moved = data.moved || {}; DB.hidden = data.hidden || {}; DB.wins = data.wins || {}; saveDB();
+    DB.edits = data.edits || {}; DB.att = data.att || {}; DB.added = data.added || {}; DB.moved = data.moved || {}; DB.hidden = data.hidden || {}; DB.wins = data.wins || {}; DB.checked = data.checked || {}; saveDB();
     if (data.roster && data.roster.order) { await STORE.flush(); alert('Backup restored. The page will reload.'); location.reload(); return; }
     refreshAll();
     alert('Backup restored.');
@@ -868,7 +885,7 @@ async function runFirebase(){
         {
           try {
             const batch = F.writeBatch(fs);
-            batch.set(D('meta/state'), { edits: db.edits || {}, added: db.added || {}, moved: db.moved || {}, hidden: db.hidden || {}, lastBackup: db.lastBackup || null, savedAt: db.savedAt || null });
+            batch.set(D('meta/state'), { edits: db.edits || {}, added: db.added || {}, moved: db.moved || {}, hidden: db.hidden || {}, checked: db.checked || {}, lastBackup: db.lastBackup || null, savedAt: db.savedAt || null });
             Object.entries(db.att || {}).forEach(([c, days]) => {
               const s = JSON.stringify(days); if (written[c] === s) return; written[c] = s;
               batch.set(D('attendance/' + keyOf(c)), { cls: c, days });
