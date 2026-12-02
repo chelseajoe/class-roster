@@ -837,10 +837,20 @@ async function uploadRoster(e){
   const f = e.target.files[0]; if (!f) return;
   try {
     const text = await f.text(); let roster, withEdits;
-    if (/\.csv$/i.test(f.name) || !/^\s*[{[]/.test(text)) { roster = rosterFromCSV(text); withEdits = true; }
+    let note = '';
+    if (/\.csv$/i.test(f.name) || !/^\s*[{[]/.test(text)) {
+      const part = rosterFromCSV(text); withEdits = true;
+      // a CSV can hold just some classes: update those, keep every other class as it is now
+      roster = currentRoster();
+      const inFile = new Set(); part.order.forEach(c => part.classes[c].rows.forEach(r => inFile.add(r['Student ID'])));
+      roster.order.forEach(c => { if (!part.classes[c]) roster.classes[c].rows = roster.classes[c].rows.filter(r => !inFile.has(r['Student ID'])); });
+      part.order.forEach(c => { roster.classes[c] = part.classes[c]; if (!roster.order.includes(c)) roster.order.push(c); });
+      const kept = roster.order.filter(c => !part.classes[c]);
+      note = `\n\nThis file updates ${part.order.map(c => 'ม.' + c).join(', ')}.` + (kept.length ? ` The other ${kept.length} classes stay as they are.` : '');
+    }
     else { const data = JSON.parse(text); roster = data.roster || data; withEdits = !!data.includesEdits; if (!roster.order || !roster.classes) throw new Error('not a roster file'); }
     const n = roster.order.reduce((t, c) => t + roster.classes[c].rows.length, 0);
-    if (!confirm(`Replace the class lists with this file? (${roster.order.length} classes, ${n} students)\n\nAttendance, wins, private notes and “checked” marks are kept.`)) return;
+    if (!confirm(`Update the class lists from this file? (${roster.order.length} classes, ${n} students)${note}\n\nAttendance, wins, private notes and “checked” marks are kept.`)) return;
     if (withEdits) {
       // the file already has your changes built in, so start those fresh
       DB.added = {}; DB.moved = {}; DB.hidden = {};
@@ -890,9 +900,15 @@ function launch(roster, db, store){
   $('#gate').hidden = true; $('#app').hidden = false;
   window.startApp(ALL, EXTRA, db, store);
 }
+function dataFromFile(data, base){
+  base = base || {};
+  return { edits: data.edits || base.edits || {}, att: data.att || base.att || {}, wins: data.wins || base.wins || {},
+    added: data.added || base.added || {}, moved: data.moved || base.moved || {}, hidden: data.hidden || base.hidden || {},
+    checked: data.checked || base.checked || {}, lastBackup: null, savedAt: new Date().toISOString() };
+}
 function importBox(onFile){
   showGate('One last step: import your class lists.', `<p>Choose the private roster file I gave you (<code>PRIVATE-roster-data.json</code>). You only need to do this once. After that, everything loads from your account.</p>
-  <p>You can also choose a backup file you downloaded earlier.</p>
+  <p>You can also choose a backup file or roster file you downloaded from this page. A backup brings back everything: class lists, attendance, wins, notes and student changes.</p>
   <div class="savebar"><label class="btn" style="cursor:pointer">Choose roster file<input type="file" id="seed" accept=".json,application/json" hidden></label></div>`);
   $('#seed').onchange = async e => { try { const data = JSON.parse(await e.target.files[0].text()); await onFile(data); } catch (err) { alert('That file isn’t a roster file.'); } };
 }
@@ -911,7 +927,7 @@ function localStore(){
 async function runLocal(){
   const st = localStore(), { db, r } = st.load();
   if (r) return launch(r, db, st);
-  importBox(async data => { const roster = rosterFromFile(data); await st.saveRoster(roster); const d = { edits: data.edits || {}, att: data.att || {} }; st.save(d); launch(roster, d, st); });
+  importBox(async data => { const roster = rosterFromFile(data); await st.saveRoster(roster); const d = dataFromFile(data); st.save(d); launch(roster, d, st); });
 }
 /* ---------- Firebase mode ---------- */
 async function runFirebase(){
@@ -994,7 +1010,7 @@ async function runFirebase(){
       if (roster) return launch(roster, db, store);
       importBox(async data => {
         const r = rosterFromFile(data); await store.saveRoster(r);
-        const d = { edits: data.edits || db.edits || {}, att: data.att || {}, lastBackup: null, savedAt: new Date().toISOString() };
+        const d = dataFromFile(data, db);
         store.save(d); launch(r, d, store);
       });
     } catch (e) {
@@ -1011,7 +1027,7 @@ else {
     missing: `The site can’t find <code>firebase-config.js</code>. Check that it’s uploaded next to <code>index.html</code> (not in a folder) and named exactly <code>firebase-config.js</code>, not <code>firebase-config (1).js</code> or <code>firebase-config.js.txt</code>.`,
     placeholder: `<code>firebase-config.js</code> was found, but it still has <code>PASTE_YOUR_…</code> in it. Replace every one with your Firebase values, then upload it again.`,
     unreadable: `<code>firebase-config.js</code> was found, but the settings couldn’t be read. Make sure it has lines like <code>apiKey: "AIza…"</code> and <code>projectId: "your-project"</code>.`,
-    offline: `Couldn’t check <code>firebase-config.js</code>. Are you online?`
+    offline: location.protocol === 'file:' ? `You opened this page from your computer, so it can’t use Firebase. Local mode works fine: it saves everything in this browser.` : `Couldn’t check <code>firebase-config.js</code>. Are you online?`
   }[problem] || `Paste your Firebase settings into <code>firebase-config.js</code> (see the setup guide).`;
   showGate('Firebase isn’t set up yet.', `<p>${why}</p>
     <p>Until then you can use local mode, which saves on this device only.</p>
