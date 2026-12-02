@@ -230,6 +230,8 @@ dialog::backdrop{background:rgba(20,15,40,.45)}
   <div class="chips" role="group" aria-label="Fix the roster">
     <button class="chip" type="button" id="addStudent">＋ Add student</button>
     <button class="chip" type="button" id="showRemoved">Removed students</button>
+    <button class="chip" type="button" id="rosterDown">⬇ Download roster file</button>
+    <label class="chip" style="cursor:pointer">⬆ Upload roster file<input type="file" id="rosterUp2" accept=".json,.csv,application/json,text/csv" hidden></label>
   </div>
   <button class="btn" id="dl" type="button">Download this class</button>
   <button class="btn alt" id="dlAll" type="button">Download all classes</button>
@@ -279,7 +281,7 @@ dialog::backdrop{background:rgba(20,15,40,.45)}
         <button class="btn" type="button" id="bkDown">Download backup</button>
         <label class="btn ghost" style="cursor:pointer">Restore backup<input type="file" id="bkUp" accept=".json,application/json" hidden></label>
         <button class="btn alt" type="button" id="attCsv">Attendance CSV (this class)</button>
-        <label class="btn ghost" style="cursor:pointer">Update roster from file<input type="file" id="rosterUp" accept=".json,application/json" hidden></label>
+        <label class="btn ghost" style="cursor:pointer">Update roster from file<input type="file" id="rosterUp" accept=".json,.csv,application/json,text/csv" hidden></label>
       </div>
       <p class="saved" id="savedAt" style="margin-top:10px"></p>
     </div>
@@ -776,16 +778,81 @@ $('#attCsv').onclick = () => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
   a.download = `attendance-${cur.replace('/', '-')}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
-$('#rosterUp').onchange = async e => {
+/* ---------- roster file: download and upload ---------- */
+const NAME_COLS = ['Class','No','Student ID','Title (Thai)','First name (Thai)','Last name (Thai)','Full name (Thai)','Title (English)','First name (English)','Last name (English)','Full name (English)','Nickname','Call them','Nickname on attendance sheet','Gender','Match status','English name source'];
+function currentRoster(){
+  const classes = {};
+  CLASSES.forEach(c => {
+    classes[c] = { rows: ALL[c].map(r => { const x = {}; NAME_COLS.forEach(k => x[k] = r[k] ?? ''); x.Class = c; x._c = r._c || ''; x._ws = !!r._ws; return x; }), extra: EXTRA[c] || [] };
+  });
+  return { order: CLASSES.slice(), classes };
+}
+$('#rosterDown').onclick = () => {
+  const stamp = todayStr(), r = currentRoster();
+  const blob = new Blob([JSON.stringify({ app: 'class-roster', version: 2, kind: 'roster', includesEdits: true, exported: new Date().toISOString(), roster: r }, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `roster-file-${stamp}.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  setTimeout(() => download(CLASSES.flatMap(c => r.classes[c].rows), `roster-file-${stamp}.csv`), 400);
+  alert('Two files are downloading:\n\n• roster-file-' + stamp + '.json: upload this to restore the class lists exactly.\n• roster-file-' + stamp + '.csv: open it in Excel or Google Sheets to edit names, then upload it here.\n\nBoth contain student names, so keep them private.');
+};
+function parseCSV(text){
+  text = text.replace(/^\ufeff/, ''); const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ',') { row.push(cell); cell = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); cell = ''; if (row.some(v => v !== '')) rows.push(row); row = []; }
+    else cell += ch;
+  }
+  row.push(cell); if (row.some(v => v !== '')) rows.push(row);
+  return rows;
+}
+function rosterFromCSV(text){
+  const t = parseCSV(text); if (t.length < 2) throw new Error('empty');
+  const head = t[0].map(h => h.trim());
+  ['Class', 'Student ID'].forEach(k => { if (!head.includes(k)) throw new Error('This file needs a “' + k + '” column.'); });
+  const old = {}; CLASSES.forEach(c => ALL[c].forEach(r => old[r['Student ID']] = r));
+  const order = [], classes = {}, seen = new Set();
+  t.slice(1).forEach(cells => {
+    const x = {}; head.forEach((h, i) => x[h] = (cells[i] ?? '').trim());
+    const c = x.Class.replace(/^ม\./, '').replace('-', '/'); if (!c) return;
+    let id = x['Student ID'] || ('new-' + Math.random().toString(36).slice(2, 7));
+    if (seen.has(id)) throw new Error('Student ID ' + id + ' appears twice.'); seen.add(id);
+    const te = x['Title (English)'] || TITLE_EN[x['Title (Thai)']] || '';
+    const row = {}; NAME_COLS.forEach(k => row[k] = x[k] ?? '');
+    Object.assign(row, { Class: c, 'Student ID': id, 'Title (English)': te,
+      'Full name (Thai)': `${x['Title (Thai)'] || ''}${x['First name (Thai)'] || ''} ${x['Last name (Thai)'] || ''}`.trim(),
+      'Full name (English)': (x['First name (English)'] || x['Last name (English)']) ? `${te} ${x['First name (English)'] || ''} ${x['Last name (English)'] || ''}`.trim() : '',
+      'Gender': x.Gender || (/ชาย|นาย/.test(x['Title (Thai)'] || '') ? 'Boy' : 'Girl'),
+      'Match status': x['Match status'] || 'Added by you', 'English name source': x['English name source'] || 'Typed in by you' });
+    row._c = old[id] ? (old[id]._c || '') : ''; row._ws = old[id] ? !!old[id]._ws : !!row['Nickname'];
+    if (!classes[c]) { classes[c] = { rows: [], extra: EXTRA[c] || [] }; order.push(c); }
+    classes[c].rows.push(row);
+  });
+  const known = CLASSES.filter(c => order.includes(c)), extraNew = order.filter(c => !CLASSES.includes(c));
+  return { order: known.concat(extraNew.sort()), classes };
+}
+async function uploadRoster(e){
   const f = e.target.files[0]; if (!f) return;
   try {
-    const data = JSON.parse(await f.text()); const roster = data.roster || data;
-    if (!roster.order || !roster.classes) throw new Error('bad');
-    if (!confirm('Update the class lists from this file? Your attendance and card edits stay as they are.')) return;
-    await STORE.saveRoster(roster); alert('Class lists updated. The page will reload.'); location.reload();
-  } catch (err) { alert('That file isn’t a roster file.'); }
+    const text = await f.text(); let roster, withEdits;
+    if (/\.csv$/i.test(f.name) || !/^\s*[{[]/.test(text)) { roster = rosterFromCSV(text); withEdits = true; }
+    else { const data = JSON.parse(text); roster = data.roster || data; withEdits = !!data.includesEdits; if (!roster.order || !roster.classes) throw new Error('not a roster file'); }
+    const n = roster.order.reduce((t, c) => t + roster.classes[c].rows.length, 0);
+    if (!confirm(`Replace the class lists with this file? (${roster.order.length} classes, ${n} students)\n\nAttendance, wins, private notes and “checked” marks are kept.`)) return;
+    if (withEdits) {
+      // the file already has your changes built in, so start those fresh
+      DB.added = {}; DB.moved = {}; DB.hidden = {};
+      Object.keys(DB.edits).forEach(id => { const note = DB.edits[id].note; if (note) DB.edits[id] = { fields: {}, note }; else delete DB.edits[id]; });
+    }
+    await STORE.saveRoster(roster); saveDB(); await STORE.flush();
+    alert('Class lists updated. The page will reload.'); location.reload();
+  } catch (err) { alert('That file couldn’t be used as a roster. ' + (err.message && !/JSON|token/i.test(err.message) ? err.message : 'Choose a roster file (.json) or roster spreadsheet (.csv) downloaded from this page.')); }
   e.target.value = '';
-};
+}
+$('#rosterUp').onchange = uploadRoster;
+$('#rosterUp2').onchange = uploadRoster;
 showSaved();
 const h = (location.hash.match(/^#c-(\d+)-(\d+)$/) || []);
 setClass(h.length ? (h[1] + '/' + h[2]) in ALL ? h[1] + '/' + h[2] : cur : cur);
